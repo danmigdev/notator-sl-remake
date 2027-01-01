@@ -1,11 +1,16 @@
 [
   {
     "title": "M1 · Project and evidence",
+    "theme": "Foundations",
     "goal": "Make the Java project reproducible and define how to verify behavior.",
     "exit": "A clean checkout builds with the wrapper, the roadmap is linked, and each behavioral claim has a permitted source or an explicit uncertainty.",
     "issues": [
       {
         "id": "M1.1",
+        "windows": [
+          1,
+          1
+        ],
         "title": "Set up the public repository and delivery plan",
         "area": "platform",
         "priority": "P0",
@@ -18,6 +23,10 @@
       },
       {
         "id": "M1.2",
+        "windows": [
+          1,
+          2
+        ],
         "title": "Build and test the desktop app with the Maven Wrapper",
         "area": "platform",
         "priority": "P0",
@@ -32,6 +41,10 @@
       },
       {
         "id": "M1.3",
+        "windows": [
+          1,
+          2
+        ],
         "title": "Define the behavioral evidence policy and verification matrix",
         "area": "research",
         "priority": "P0",
@@ -48,11 +61,16 @@
   },
   {
     "title": "M2 · Playable sequencer",
+    "theme": "Foundations",
     "goal": "Create a pattern, edit it visually, arrange it, play it and reopen the saved project.",
     "exit": "The desktop app passes a create, edit, play, save, reopen and MIDI exchange walkthrough plus automated timing and rendering tests.",
     "issues": [
       {
         "id": "M2.1",
+        "windows": [
+          1,
+          2
+        ],
         "title": "Model patterns, tracks and musical time",
         "area": "core",
         "priority": "P0",
@@ -68,6 +86,10 @@
       },
       {
         "id": "M2.2",
+        "windows": [
+          1,
+          3
+        ],
         "title": "Render reversible track parameters and track loops",
         "area": "core",
         "priority": "P0",
@@ -82,6 +104,10 @@
       },
       {
         "id": "M2.3",
+        "windows": [
+          2,
+          4
+        ],
         "title": "Play patterns with Java Sound and cycle locators",
         "area": "midi",
         "priority": "P0",
@@ -96,6 +122,10 @@
       },
       {
         "id": "M2.4",
+        "windows": [
+          2,
+          4
+        ],
         "title": "Arrange patterns on four simultaneous chains",
         "area": "core",
         "priority": "P0",
@@ -110,6 +140,10 @@
       },
       {
         "id": "M2.5",
+        "windows": [
+          2,
+          4
+        ],
         "title": "Edit notes, controllers and program changes in the event list",
         "area": "editor",
         "priority": "P0",
@@ -124,10 +158,14 @@
       },
       {
         "id": "M2.6",
+        "windows": [
+          2,
+          5
+        ],
         "title": "Share notes between the Matrix and a treble staff",
         "area": "score",
         "priority": "P0",
-        "description": "Use one event model for list, piano roll and basic staff editing. See PDF pp. 73–74 and 93–102. Treat the Matrix layout as provisional because chapter 16 is only listed on p. 8.",
+        "description": "Use one event model for list, piano roll and basic staff editing. See PDF pp. 73–74 and 93–102. Chapter 16 is only listed on p. 8. Track unverified monochrome geometry in M10 until user-supplied emulator captures allow comparison.",
         "acceptance": [
           "Adding, moving, copying and removing a note in one graphical view updates the other view and the list.",
           "Switching views preserves the event pitch, velocity, duration and tick. A sixteenth step advances 48 ticks at 192 PPQ."
@@ -138,6 +176,10 @@
       },
       {
         "id": "M2.7",
+        "windows": [
+          1,
+          3
+        ],
         "title": "Save and reopen versioned .nsl projects",
         "area": "files",
         "priority": "P0",
@@ -153,6 +195,10 @@
       },
       {
         "id": "M2.8",
+        "windows": [
+          2,
+          4
+        ],
         "title": "Exchange Standard MIDI Files and document conversion limits",
         "area": "files",
         "priority": "P0",
@@ -171,11 +217,16 @@
   },
   {
     "title": "M3 · MIDI capture and transport",
+    "theme": "MIDI and synchronization",
     "goal": "Record and correct performances with predictable transport and recovery.",
     "exit": "Simulated MIDI input passes the recording matrix across count-in, cycle boundaries, undo, unplug and restart.",
     "issues": [
       {
         "id": "M3.1",
+        "windows": [
+          3,
+          6
+        ],
         "title": "Capture MIDI input with monitoring and a count-in",
         "area": "midi",
         "priority": "P0",
@@ -191,6 +242,10 @@
       },
       {
         "id": "M3.2",
+        "windows": [
+          2,
+          4
+        ],
         "title": "Implement replace, merge and drop recording",
         "area": "midi",
         "priority": "P0",
@@ -206,6 +261,10 @@
       },
       {
         "id": "M3.3",
+        "windows": [
+          4,
+          8
+        ],
         "title": "Support cycle overdub, punch and automatic drop",
         "area": "midi",
         "priority": "P1",
@@ -220,6 +279,10 @@
       },
       {
         "id": "M3.4",
+        "windows": [
+          2,
+          4
+        ],
         "title": "Restore transport shortcuts and locator memories",
         "area": "editor",
         "priority": "P1",
@@ -238,11 +301,16 @@
   },
   {
     "title": "M4 · Event editing and processing",
+    "theme": "Editing and arrangement",
     "goal": "Make detailed event edits reversible and consistent across the editors.",
     "exit": "Editor scenarios verify note pairing, step entry, filtered edits and source recovery. Behaviors missing from the manual carry an evidence status.",
     "issues": [
       {
         "id": "M4.1",
+        "windows": [
+          3,
+          6
+        ],
         "title": "Preserve extended event types across editing and playback",
         "area": "midi",
         "priority": "P1",
@@ -258,6 +326,10 @@
       },
       {
         "id": "M4.2",
+        "windows": [
+          3,
+          6
+        ],
         "title": "Complete event navigation, step entry and editing shortcuts",
         "area": "editor",
         "priority": "P1",
@@ -274,6 +346,10 @@
       },
       {
         "id": "M4.3",
+        "windows": [
+          4,
+          9
+        ],
         "title": "Extend Matrix editing and introduce Hyper Edit",
         "area": "editor",
         "priority": "P1",
@@ -289,6 +365,10 @@
       },
       {
         "id": "M4.4",
+        "windows": [
+          2,
+          5
+        ],
         "title": "Implement ghost tracks, pitch filters and velocity compression",
         "area": "core",
         "priority": "P1",
@@ -304,6 +384,10 @@
       },
       {
         "id": "M4.5",
+        "windows": [
+          4,
+          8
+        ],
         "title": "Add track, segment and pattern operations with undo",
         "area": "editor",
         "priority": "P1",
@@ -321,11 +405,16 @@
   },
   {
     "title": "M5 · Arrangement and musical timing",
+    "theme": "Editing and arrangement",
     "goal": "Build a complete song from patterns while retaining the original performance data.",
     "exit": "Automated cases cover arrangement edits, seek behavior, meter and tempo changes, and reversible timing maps. Unsupported algorithms are named.",
     "issues": [
       {
         "id": "M5.1",
+        "windows": [
+          4,
+          7
+        ],
         "title": "Implement meter maps, tempo events and state restoration",
         "area": "core",
         "priority": "P1",
@@ -341,6 +430,10 @@
       },
       {
         "id": "M5.2",
+        "windows": [
+          3,
+          7
+        ],
         "title": "Extend arrange entries and record into the selected pattern",
         "area": "core",
         "priority": "P1",
@@ -357,6 +450,10 @@
       },
       {
         "id": "M5.3",
+        "windows": [
+          4,
+          8
+        ],
         "title": "Synchronize list and graphical arrangement editing",
         "area": "editor",
         "priority": "P1",
@@ -372,6 +469,10 @@
       },
       {
         "id": "M5.4",
+        "windows": [
+          4,
+          10
+        ],
         "title": "Support reversible quantize modes and groove templates",
         "area": "core",
         "priority": "P1",
@@ -389,11 +490,16 @@
   },
   {
     "title": "M6 · Notation and printing",
+    "theme": "Interface and notation",
     "goal": "Turn editable performance data into readable parts and full scores.",
     "exit": "Reference cases cover rhythmic layout, polyphony, symbols and print pagination. Visual corrections leave MIDI unchanged unless a documented playback option is enabled.",
     "issues": [
       {
         "id": "M6.1",
+        "windows": [
+          7,
+          14
+        ],
         "title": "Build the score partbox and rhythmic layout engine",
         "area": "score",
         "priority": "P1",
@@ -409,6 +515,10 @@
       },
       {
         "id": "M6.2",
+        "windows": [
+          6,
+          12
+        ],
         "title": "Lay out clefs, keys, voices and multi-staff systems",
         "area": "score",
         "priority": "P1",
@@ -423,6 +533,10 @@
       },
       {
         "id": "M6.3",
+        "windows": [
+          6,
+          14
+        ],
         "title": "Add percussion maps, symbols and note attributes",
         "area": "score",
         "priority": "P1",
@@ -437,6 +551,10 @@
       },
       {
         "id": "M6.4",
+        "windows": [
+          3,
+          7
+        ],
         "title": "Attach lyrics, text and modern font styles to the score",
         "area": "score",
         "priority": "P1",
@@ -451,6 +569,10 @@
       },
       {
         "id": "M6.5",
+        "windows": [
+          4,
+          9
+        ],
         "title": "Preview and print parts and full scores",
         "area": "score",
         "priority": "P1",
@@ -468,11 +590,16 @@
   },
   {
     "title": "M7 · Routing, automation and synchronization",
+    "theme": "MIDI and synchronization",
     "goal": "Route independent MIDI streams and follow transport or clock changes predictably.",
     "exit": "Virtual devices verify all six output routes, automation, clock transitions and safe recovery. The hardware compatibility matrix identifies unverified functions.",
     "issues": [
       {
         "id": "M7.1",
+        "windows": [
+          4,
+          8
+        ],
         "title": "Route logical MIDI ports and manage studio settings",
         "area": "midi",
         "priority": "P1",
@@ -488,6 +615,10 @@
       },
       {
         "id": "M7.2",
+        "windows": [
+          5,
+          10
+        ],
         "title": "Record fader automation and apply Transform rules",
         "area": "midi",
         "priority": "P1",
@@ -503,6 +634,10 @@
       },
       {
         "id": "M7.3",
+        "windows": [
+          5,
+          11
+        ],
         "title": "Synchronize internal and MIDI clock transport",
         "area": "midi",
         "priority": "P1",
@@ -518,6 +653,10 @@
       },
       {
         "id": "M7.4",
+        "windows": [
+          2,
+          5
+        ],
         "title": "Map legacy peripherals and synchronization workflows",
         "area": "research",
         "priority": "P2",
@@ -534,11 +673,16 @@
   },
   {
     "title": "M8 · Project data and interoperability",
+    "theme": "Files and distribution",
     "goal": "Protect current projects and document the exact limits of Atari file compatibility.",
     "exit": "Project migration and recovery tests pass. Each native file operation has documented support criteria or an explicit deferral when evidence is insufficient.",
     "issues": [
       {
         "id": "M8.1",
+        "windows": [
+          1,
+          3
+        ],
         "title": "Catalogue documented file operations and emulator scenarios",
         "area": "research",
         "priority": "P0",
@@ -553,6 +697,10 @@
       },
       {
         "id": "M8.2",
+        "windows": [
+          1,
+          3
+        ],
         "title": "Decide native format support from supplied documentation",
         "area": "files",
         "priority": "P1",
@@ -568,6 +716,10 @@
       },
       {
         "id": "M8.3",
+        "windows": [
+          3,
+          7
+        ],
         "title": "Migrate projects and recover interrupted saves",
         "area": "files",
         "priority": "P0",
@@ -585,6 +737,10 @@
       },
       {
         "id": "M8.4",
+        "windows": [
+          3,
+          7
+        ],
         "title": "Expand MIDI exchange and report conversion losses",
         "area": "files",
         "priority": "P1",
@@ -604,11 +760,16 @@
   },
   {
     "title": "M9 · Cross-platform release",
+    "theme": "Files and distribution",
     "goal": "Ship independently tested desktop builds with a verifiable compatibility statement.",
-    "exit": "Windows, macOS and Linux packages pass the published checklist. Release notes link to test evidence, open limitations and deferred compatibility work.",
+    "exit": "Windows, macOS and Linux packages pass the published checklist. M10 runs in parallel and must pass its full-screen comparisons before release. Release notes link to test evidence, open limitations and deferred compatibility work.",
     "issues": [
       {
         "id": "M9.1",
+        "windows": [
+          1,
+          3
+        ],
         "title": "Run automated builds and tests on all target platforms",
         "area": "platform",
         "priority": "P0",
@@ -624,6 +785,10 @@
       },
       {
         "id": "M9.2",
+        "windows": [
+          6,
+          12
+        ],
         "title": "Verify complete workflows, timing and accessibility",
         "area": "qa",
         "priority": "P0",
@@ -644,6 +809,10 @@
       },
       {
         "id": "M9.3",
+        "windows": [
+          3,
+          6
+        ],
         "title": "Package self-contained desktop distributions",
         "area": "platform",
         "priority": "P0",
@@ -659,19 +828,105 @@
       },
       {
         "id": "M9.4",
+        "windows": [
+          1,
+          3
+        ],
         "title": "Publish release evidence and the remaining compatibility gaps",
         "area": "qa",
         "priority": "P0",
         "description": "Review chapters 1–29, the appendix and shortcut charts against implemented behavior. PDF pp. 1–15 supply the coverage checklist. Include only permitted behavioral evidence and label modern decisions.",
         "acceptance": [
           "Every planned feature has a test or an explicit support status, with unresolved original behavior linked to the missing manual section or optional emulator scenario.",
-          "Release notes identify tested builds and platforms, known losses, deferred features and follow-up issues. All blocking regressions are resolved or the release remains pending."
+          "Release notes identify tested builds and platforms, known losses, deferred features and follow-up issues. Release remains pending until M10.4 passes on all three platforms and all blocking regressions are resolved."
         ],
         "depends": [
           "M7.4",
           "M8.2",
           "M9.2",
           "M9.3"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M10 · Monochrome display fidelity",
+    "theme": "Interface and notation",
+    "goal": "Match the original monochrome interface pixel for pixel by default, with optional wide mode and zoom across the entire application.",
+    "exit": "All baseline screens and states match user-supplied Atari ST emulator captures with zero differing pixels on Windows, macOS and Linux. Wide and zoom tests pass for every control. Missing references keep the corresponding areas unverified and block visual sign-off.",
+    "issues": [
+      {
+        "id": "M10.1",
+        "windows": [
+          2,
+          4
+        ],
+        "title": "Inventory monochrome screens, controls and missing references",
+        "area": "research",
+        "priority": "P0",
+        "description": "Start with the supplied manual. PDF pp. 19, 22, 24–25, 30, 35–42, 57 and 94 cover the display, controls and editor. Record which details each illustration establishes. Use only supplied manual volumes and later user-supplied captures of Notator SL running in an Atari ST emulator.",
+        "acceptance": [
+          "The inventory maps each screen, menu, dialog and state to PDF pages and records which glyphs, icons, boundaries, patterns and interaction areas remain unverified.",
+          "A capture checklist specifies the emulator state, exact user actions and lossless full-screen image needed for each gap. A 640×400 logical viewport is a provisional modern design choice until the captures establish the original dimensions."
+        ],
+        "depends": [
+          "M1.3"
+        ]
+      },
+      {
+        "id": "M10.2",
+        "windows": [
+          12,
+          30
+        ],
+        "title": "Reproduce the original monochrome screens and interaction geometry",
+        "area": "editor",
+        "priority": "P0",
+        "description": "Render the main page, arrangement, editors, menus and dialogs on a shared monochrome pixel grid. Use PDF pp. 22, 24–25, 30, 35–42, 57, 73–79, 94 and 146–148 for control positions and inputs. Flag every unsupported measurement until a reference capture is available.",
+        "acceptance": [
+          "At default width and 1× zoom, fonts, icons, line widths, status patterns, selection inversion and dialog placement follow the reference inventory. All unresolved details stay visible in the verification report.",
+          "Boundary tests exercise individual time columns, left and right clicks, dragging the editor divider, keyboard shortcuts, focus return and modal controls. Each action affects the intended target and state only."
+        ],
+        "depends": [
+          "M10.1",
+          "M2.6"
+        ]
+      },
+      {
+        "id": "M10.3",
+        "windows": [
+          5,
+          10
+        ],
+        "title": "Apply opt-in wide mode and zoom to every interface element",
+        "area": "platform",
+        "priority": "P0",
+        "description": "Implement wide mode and zoom as independent modern options. Use one layout and coordinate transform for the entire interface, including text, icons, pointers, scrollbars, menus, popups, editors, dialogs and file selectors. Preserve the baseline when both options are off.",
+        "acceptance": [
+          "Tests at each supported zoom and both widths cover resizing and display scaling. The result remains crisp and monochrome, with no clipped controls, stretched glyphs or unscaled overlays. Reset restores the baseline pixels.",
+          "Inverse pointer mapping accounts for zoom, display scaling, scroll and viewport offsets. Tests hit both edges of adjacent controls and verify click, drag, selection and popup placement across all screens."
+        ],
+        "depends": [
+          "M10.2"
+        ]
+      },
+      {
+        "id": "M10.4",
+        "windows": [
+          8,
+          20
+        ],
+        "title": "Require exact full-screen emulator comparisons before release",
+        "area": "qa",
+        "priority": "P0",
+        "description": "Compare deterministic baseline application frames against user-supplied lossless Atari ST emulator captures. Match the complete logical display, including fonts, icons, cursor position, focus, selection, transport states, open menus and dialogs. Use the same input sequence and capture instant for each platform.",
+        "acceptance": [
+          "Windows, macOS and Linux produce the same reference dimensions and zero differing pixels across every inventoried baseline state, without masks, resampling or tolerance. Each failure produces a pixel count and difference image.",
+          "A missing capture is marked unverified and blocks M9 release sign-off. The report lists each reference, platform and result separately from wide and zoom tests, which must also pass."
+        ],
+        "depends": [
+          "M10.3",
+          "M9.1"
         ]
       }
     ]
