@@ -30,6 +30,10 @@ class NoteCanvasTest {
         }
 
         public void select(int i) { log.add("select " + i); }
+        public void stepChanged(int denominator) {
+            log.add("step " + denominator);
+            canvas.update(SONG, LANE, -1, 4 * SONG.ppq() / denominator, true);
+        }
         public void remove(int i) { log.add("remove " + i); }
         public void add(int tick, int pitch) { log.add("add " + tick + " " + pitch); }
         public void move(int i, int tick, int pitch, boolean copy) {
@@ -121,8 +125,74 @@ class NoteCanvasTest {
                 } finally {
                     g.dispose();
                 }
-                assertEquals(0xcc552b, image.getRGB(note.x - r.x + 2, note.y - r.y) & 0xffffff);
+                assertEquals(0, image.getRGB(note.x - r.x + 2, note.y - r.y) & 0xffffff);
+                assertMonochrome(image);
             }
         });
+    }
+
+    @Test void partboxTracksViewportAndSupportsDraggingOntoStaff() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var a = new Actions(true);
+            var c = a.canvas;
+            var viewport = new JViewport();
+            viewport.setSize(640, 160);
+            viewport.setView(c);
+            c.centerView();
+            Point start = viewport.getViewPosition();
+            viewport.setViewPosition(new Point(120, start.y));
+            for (int i = 0; i < 6; i++) {
+                int x = 120 + 20 + i % 3 * 16;
+                int y = start.y + 100 + i / 3 * 28;
+                a.mouse(MOUSE_PRESSED, BUTTON1, 0, x, y);
+                a.mouse(MOUSE_RELEASED, BUTTON1, 0, x, y);
+            }
+            a.mouse(MOUSE_PRESSED, BUTTON3, 0, 172, start.y + 128);
+            a.mouse(MOUSE_PRESSED, BUTTON1, 0, 156, start.y + 128);
+            a.mouse(MOUSE_DRAGGED, NOBUTTON, BUTTON1_DOWN_MASK, c.x(576), c.y(67));
+            a.mouse(MOUSE_RELEASED, BUTTON1, 0, c.x(576), c.y(67));
+            a.mouse(MOUSE_PRESSED, BUTTON3, 0, c.x(672), c.y(65));
+            assertEquals(List.of("step 1", "step 2", "step 4", "step 8", "step 16", "step 32",
+                    "step 64", "step 16", "add 576 67", "add 672 65"), a.log);
+        });
+    }
+
+    @Test void directOffscreenPaintUsesLogicalCoordinatesAndDoesNotRecenter() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var c = new Actions(true).canvas;
+            var viewport = new JViewport();
+            viewport.setSize(900, 180);
+            viewport.setView(c);
+            c.update(Song.blank("Score", 192, 1), Lane.blank(), -1, 768, true);
+            c.setSize(c.getPreferredSize());
+            c.centerView();
+            var pos = viewport.getViewPosition();
+            pos.translate(112, 6);
+            viewport.setViewPosition(pos);
+            c.setCursor(4 * SONG.bar(), false);
+            var image = new BufferedImage(900, 180, BufferedImage.TYPE_INT_RGB);
+            var g = image.createGraphics();
+            try {
+                g.translate(-pos.x, -pos.y);
+                c.paint(g);
+            } finally {
+                g.dispose();
+            }
+            assertEquals(pos, viewport.getViewPosition());
+            assertMonochrome(image);
+            int top = c.y(77) - pos.y;
+            assertEquals(0, image.getRGB(899, top) & 0xffffff);
+            assertEquals(0xffffff, image.getRGB(899, top + 1) & 0xffffff);
+            assertEquals(0, image.getRGB(128, top + 8) & 0xffffff);
+        });
+    }
+
+    private static void assertMonochrome(BufferedImage image) {
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int rgb = image.getRGB(x, y) & 0xffffff;
+                if (rgb != 0 && rgb != 0xffffff) fail("Unexpected color at " + x + ", " + y);
+            }
+        }
     }
 }

@@ -1,0 +1,279 @@
+package nsl;
+
+import nsl.Song.*;
+import nsl.Song.Event;
+import javax.sound.midi.InvalidMidiDataException;
+import javax.sound.midi.MidiUnavailableException;
+import javax.swing.*;
+import java.awt.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Song commands and editor state. Only the source song participates in undo. */
+final class Studio implements NoteCanvas.Listener {
+    private final Deque<Song> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+    final Transport transport;
+    final NoteCanvas canvas = new NoteCanvas(this);
+    final JViewport notes = new JViewport();
+    final Display display;
+    private final Timer timer = new Timer(40, e -> updateClock());
+    Song song = Song.blank("Untitled",192,4);
+    int track, selected = -1, entry = -1, editTick, denominator = 16, velocity = 96;
+    int firstEvent, firstClip, parameter;
+    boolean score = true, editor, soloing, catchPlay = true;
+    Consumer<String> fileCommand = command -> {};
+    Runnable changed = () -> {};
+
+    Studio(Transport transport) {
+        this.transport = transport;
+        notes.setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+        notes.setView(canvas);
+        display = new Display(this);
+        refresh();
+    }
+    Pattern current() { return song.pattern(song.active()); }
+    Lane lane() { return current().tracks().get(track); }
+    int step() { return song.ppq() * 4 / denominator; }
+    int soloTrack() { return soloing ? track : -1; }
+    int tick() { return transport.tick(); }
+
+    void refresh() {
+        if (selected >= lane().events().size()) selected = -1;
+        if (entry >= song.clips().size()) entry = -1;
+        firstEvent = clamp(firstEvent,0,Math.max(0,lane().events().size()-1));
+        firstClip = clamp(firstClip,0,Math.max(0,song.clips().size()-1));
+        canvas.update(song,lane(),selected,step(),score);
+        canvas.setCursor(transport.running() ? tick() : editTick,false);
+        display.repaint();
+    }
+
+    static int clamp(int n,int min,int max) { return Math.max(min,Math.min(max,n)); }
+
+    void load(Song next) {
+        close();
+        transport.seek(0);
+        undo.clear();
+        redo.clear();
+        selected = entry = -1;
+        track = editTick = firstEvent = firstClip = 0;
+        editor = soloing = false;
+        replace(next);
+        notes.setViewPosition(new Point());
+        canvas.centerView();
+    }
+
+    private void change(Song next) {
+        if (next == null || next.equals(song)) return;
+        undo.push(song);
+        if (undo.size() > 80) undo.removeLast();
+        redo.clear();
+        replace(next);
+    }
+
+    private void replace(Song next) {
+        song = next;
+        refresh();
+        if (transport.running()) play(false);
+        changed.run();
+    }
+
+    void history(boolean forward) {
+        var source = forward ? redo : undo;
+        if (source.isEmpty()) return;
+        (forward ? undo : redo).push(song);
+        selected = entry = -1;
+        editTick = 0;
+        replace(source.pop());
+    }
+
+    void settings(int bpm,boolean cycle,boolean arrange,int pattern) {
+        change(song.settings(bpm,song.left(),song.right(),cycle,arrange,pattern));
+    }
+    void tempo(int amount) { settings(clamp(song.bpm()+amount,20,300),song.cycle(),song.arrange(),song.active()); }
+    void choosePattern(int number) {
+        selected = -1;
+        editTick = firstEvent = 0;
+        settings(song.bpm(),song.cycle(),song.arrange(),clamp(number,1,99));
+        canvas.setCursor(0,true);
+    }
+    void chooseTrack(int index) {
+        if (index < 0 || index >= 16 || index == track) return;
+        track = index;
+        selected = -1;
+        editTick = firstEvent = 0;
+        refresh();
+        if (soloing && transport.running()) play(false);
+    }
+    void showEditor(boolean enabled) {
+        editor = enabled;
+        if (editor) {
+            display.layoutNotes();
+            canvas.centerView();
+        }
+        refresh();
+    }
+    void showScore(boolean enabled) {
+        score = enabled;
+        showEditor(true);
+    }
+    void cycle() { settings(song.bpm(),!song.cycle(),song.arrange(),song.active()); }
+    void arrange() { settings(song.bpm(),song.cycle(),!song.arrange(),song.active()); }
+    void hideTrack() { setLane(lane().toggleHide()); }
+    void solo() {
+        soloing = !soloing;
+        refresh();
+        if (transport.running()) play(false);
+    }
+    void parameters() {
+        Lane next = Forms.track(display,lane(),track + 1);
+        if (next != null) setLane(next);
+    }
+    void adjust(int which,int delta) {
+        parameter = which;
+        Lane t = lane();
+        int q = t.quantize();
+        if (which == 1) {
+            var grids = List.of(0,64,32,16,8,4);
+            q = grids.get(clamp(grids.indexOf(q)+delta,0,grids.size()-1));
+        }
+        setLane(new Lane(t.name(),clamp(t.channel()+(which==0?delta:0),0,16),q,
+                clamp(t.transpose()+(which==3?delta:0),-96,96),clamp(t.velocity()+(which==4?delta:0),-126,126),
+                clamp(t.delay()+(which==7?delta:0),-1536,1536),clamp(t.loop()+(which==6?delta:0),0,256),
+                t.hidden(),t.events()));
+    }
+    void renamePattern() {
+        Pattern next = Forms.pattern(display,current());
+        if (next != null) change(song.withPattern(next));
+    }
+    void locators() { change(Forms.locators(display,song)); }
+    void setLane(Lane next) { change(song.withPattern(current().withTrack(track,next))); }
+
+    @Override public void stepChanged(int value) {
+        denominator = value;
+        refresh();
+    }
+
+    @Override public void select(int index) {
+        selected = index;
+        if (index >= 0) {
+            editTick = lane().events().get(index).tick();
+            if (index < firstEvent || index >= firstEvent + Display.ROWS)
+                firstEvent = Math.max(0,index - Display.ROWS / 2);
+        }
+        refresh();
+    }
+
+    @Override public void add(int tick, int pitch) {
+        put(-1, new Event(tick,Kind.NOTE,Math.max(1,lane().channel()),pitch,velocity,Math.max(1,step()-1)));
+    }
+    @Override public void move(int index,int tick,int pitch,boolean copy) {
+        Event e = lane().events().get(index);
+        put(copy ? -1 : index,e.moved(tick,pitch));
+    }
+    @Override public void remove(int index) {
+        if (index < 0) return;
+        var next = new ArrayList<>(lane().events());
+        next.remove(index);
+        setLane(lane().withEvents(next));
+        select(Math.min(index,next.size()-1));
+    }
+
+    void put(int index,Event value) {
+        if (value == null) return;
+        try {
+            Lane next = lane().edit(index,value);
+            setLane(next);
+            int i = next.events().indexOf(value);
+            if (i < 0) { // A same-pitch successor may have shortened this note.
+                for (Event e : next.events()) {
+                    if (e.kind() == value.kind() && e.tick() == value.tick() && e.data1() == value.data1()
+                            && e.channel() == value.channel()) { i = next.events().indexOf(e); break; }
+                }
+            }
+            select(i);
+            if (index < 0) editTick = Math.min(song.maxTick()-step(),value.tick()+step());
+            refresh();
+        } catch (IllegalArgumentException ex) { Forms.error(display,ex); }
+    }
+
+    void editEvent(boolean adding) {
+        if (!editor) showEditor(true);
+        if (!adding && selected < 0) return;
+        Event e = adding ? new Event(Math.min(song.maxTick()-step(),editTick),Kind.NOTE,
+                Math.max(1,lane().channel()),60,velocity,step()-1) : lane().events().get(selected);
+        put(adding ? -1 : selected,Forms.event(display,song,e,adding));
+    }
+    void editEntry(boolean adding) {
+        if (!adding && entry < 0) return;
+        int from = song.clips().stream().filter(c -> c.chain() == 'a').mapToInt(Clip::end).max().orElse(0);
+        if (from >= song.maxTick()) from = 0;
+        Clip initial = adding ? new Clip('a',song.active(),from,Math.min(song.maxTick()-from,song.bar()*4))
+                : song.clips().get(entry);
+        Clip value = Forms.entry(display,song,initial);
+        if (value != null) putClip(adding ? -1 : entry,value);
+    }
+    void putClip(int index,Clip clip) {
+        var entries = new ArrayList<>(song.clips());
+        if (index >= 0) entries.remove(index);
+        if (clip != null) entries.add(clip);
+        try {
+            change(song.withClips(entries));
+            entry = clip == null ? -1 : song.clips().indexOf(clip);
+            if (entry >= 0) firstClip = clamp(firstClip,entry-15,entry);
+        } catch (IllegalArgumentException ex) { Forms.error(display,ex); }
+    }
+    void insert() { if (editor) editEvent(true); else editEntry(true); }
+    void modify() { if (editor) editEvent(false); else editEntry(false); }
+    void delete() { if (editor) remove(selected); else if (entry >= 0) putClip(entry,null); }
+
+    void goTo() {
+        Integer position = Forms.position(display,song,tick());
+        if (position != null) seek(position);
+    }
+    void seek(int position) {
+        position = clamp(position,0,song.maxTick());
+        transport.seek(position);
+        editTick = position;
+        updateClock();
+        canvas.setCursor(position,true);
+    }
+    void start() { play(true); }
+    void stop() { transport.stop(); updateClock(); }
+    void pause() {
+        if (transport.running()) { transport.pause(); updateClock(); }
+        else play(false);
+    }
+    private void play(boolean start) {
+        try {
+            if (start) transport.start(song,soloTrack(),entry);
+            else transport.play(song,soloTrack(),tick());
+            timer.start();
+            updateClock();
+        } catch (MidiUnavailableException | InvalidMidiDataException | IllegalArgumentException e) {
+            transport.pause();
+            updateClock();
+            Forms.error(display,e);
+        }
+    }
+    private void updateClock() {
+        if (!transport.running()) timer.stop();
+        int pos = tick();
+        if (song.arrange()) {
+            for (Clip c : song.clips()) {
+                if (c.pattern() == song.active() && c.start() <= pos && c.end() > pos) {
+                    pos -= c.start();
+                    break;
+                }
+            }
+        }
+        canvas.setCursor(pos,catchPlay && editor && transport.running());
+        display.repaint();
+    }
+    void close() {
+        timer.stop();
+        transport.close();
+    }
+}
