@@ -20,7 +20,6 @@ public final class NoteCanvas extends JComponent implements Scrollable {
     }
 
     // Logical pixels estimated from the resampled illustrations on PDF pp. 94–102 and 130.
-    private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 10);
     private static final int RULER = 18, ROW = 12, HALF_SPACE = 3, PARTBOX = 68;
     private static final int[] NATURAL = {0, 2, 4, 5, 7, 9, 11};
     private static final int[] DEGREE = {0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6};
@@ -358,7 +357,6 @@ public final class NoteCanvas extends JComponent implements Scrollable {
             g.fill(view);
             if (song == null) return;
             g.setColor(Color.BLACK);
-            g.setFont(MONO);
             if (score) {
                 partbox(g, view);
                 staff(g, view);
@@ -397,7 +395,7 @@ public final class NoteCanvas extends JComponent implements Scrollable {
     private void matrix(Graphics2D g, Rectangle view) {
         int left = view.x + gutter(), right = view.x + view.width;
         int top = view.y + RULER, bottom = view.y + view.height;
-        g.drawString("MATRIX", view.x + 5, top - 5);
+        smallText(g, "MATRIX", view.x + 5, top - 5);
         g.drawLine(left - 1, view.y, left - 1, bottom);
         g.drawLine(view.x, top - 1, right, top - 1);
         for (int pitch = 0; pitch < 128; pitch++) {
@@ -407,7 +405,7 @@ public final class NoteCanvas extends JComponent implements Scrollable {
                 g.fillRect(view.x, Math.max(top, start), gutter() - 9, Math.min(ROW, start + ROW - top));
                 g.setColor(Color.WHITE);
             }
-            if (start >= top) g.drawString(Song.pitch(pitch), view.x + 5, py + 4);
+            if (start >= top) smallText(g, Song.pitch(pitch), view.x + 5, py + 4);
             g.setColor(Color.BLACK);
             int edge = start + ROW - 1;
             if (pitch % 12 == 0) g.drawLine(view.x, edge, right, edge);
@@ -426,7 +424,7 @@ public final class NoteCanvas extends JComponent implements Scrollable {
             g.fillRect(px, view.y, bar ? 2 : 1, view.height);
             String label = Integer.toString(1 + beat / song.beats());
             if (!bar) label += "." + (beat % song.beats() + 1);
-            g.drawString(label, px + 5, top - 5);
+            smallText(g, label, px + 5, top - 5);
         }
     }
 
@@ -448,9 +446,8 @@ public final class NoteCanvas extends JComponent implements Scrollable {
         smallText(a, "CHORD", 0, 7);
         smallText(a, "TEXT", 0, 16);
         smallText(a, "LYRICS", 0, 25);
-        a.setFont(new Font(Font.SERIF, Font.BOLD | Font.ITALIC, 14));
-        a.drawString("4", 0, 38);
-        a.drawString("4", 0, 49);
+        smallText(a, "4", 0, 38);
+        smallText(a, "4", 0, 49);
         a.drawPolygon(new int[]{23, 27, 23, 19}, new int[]{30, 37, 44, 37}, 4);
         a.drawLine(23, 29, 23, 45);
         a.drawLine(18, 37, 28, 37);
@@ -458,12 +455,10 @@ public final class NoteCanvas extends JComponent implements Scrollable {
         a.drawLine(7, 53, 7, 73);
         a.fillRect(10, 59, 2, 2);
         a.fillRect(10, 65, 2, 2);
-        a.setFont(new Font(Font.SERIF, Font.ITALIC, 12));
-        a.drawString("Ped.", 16, 59);
+        smallText(a, "Ped.", 16, 59);
         a.drawOval(21, 64, 6, 5);
         a.drawOval(27, 64, 6, 5);
-        a.setFont(new Font(Font.SERIF, Font.ITALIC, 16));
-        a.drawString("p", 4, 84);
+        smallText(a, "p", 4, 84);
         a.drawArc(0, 87, 16, 12, 15, 150);
         a.fillRect(7, 91, 2, 2);
         a.drawLine(23, 90, 39, 86);
@@ -484,9 +479,8 @@ public final class NoteCanvas extends JComponent implements Scrollable {
 
     private static void smallText(Graphics2D g, String text, int x, int y) {
         Graphics2D small = (Graphics2D) g.create();
-        small.translate(x, y);
-        small.setFont(MONO);
-        small.drawString(text, 0, 0);
+        small.translate(x - 1, y - 7);
+        Lettering.draw(small, text, text.length()*6 + 1, 7, true, false);
         small.dispose();
     }
 
@@ -496,20 +490,19 @@ public final class NoteCanvas extends JComponent implements Scrollable {
         g.fillRect(left, top, view.width, RULER);
         g.setColor(Color.BLACK);
         g.drawRect(left, top, view.width - 1, RULER - 1);
-        g.setFont(MONO.deriveFont(12f));
-        g.drawString(dragging >= 0 ? "TRANSPOSE" : "insert event", left + 75, top + 13);
+        smallText(g, dragging >= 0 ? "TRANSPOSE" : "insert event", left + 75, top + 13);
         g.fillRect(left + 179, top + 2, 112, 14);
         g.setColor(Color.WHITE);
-        g.drawString(song.position(previewTick), left + 186, top + 13);
+        smallText(g, song.position(previewTick), left + 186, top + 13);
         g.setColor(Color.BLACK);
-        g.drawString("NOTE", left + 302, top + 13);
-        g.drawString(Integer.toString(Math.max(1, lane.channel())), left + 365, top + 13);
+        smallText(g, "NOTE", left + 302, top + 13);
+        smallText(g, Integer.toString(Math.max(1, lane.channel())), left + 365, top + 13);
         g.fillRect(left + 392, top + 2, 36, 14);
         g.setColor(Color.WHITE);
-        g.drawString(Song.pitch(previewPitch), left + 395, top + 13);
+        smallText(g, Song.pitch(previewPitch), left + 395, top + 13);
         g.setColor(Color.BLACK);
         int length = dragging >= 0 ? lane.events().get(dragging).length() : step - 1;
-        g.drawString(song.duration(length), left + 510, top + 13);
+        smallText(g, song.duration(length), left + 510, top + 13);
     }
 
     private void staff(Graphics2D g, Rectangle view) {
@@ -520,12 +513,9 @@ public final class NoteCanvas extends JComponent implements Scrollable {
         String name = lane.name().isBlank() && !lane.events().isEmpty() ? "* NEW *" : lane.name();
         smallText(g, name, left + 4, top - 15);
         clef(g, left + 4, y(67));
-        g.setFont(new Font(Font.SERIF, Font.BOLD | Font.ITALIC, song.beats() < 10 ? 16 : 12));
         String beats = String.valueOf(song.beats());
-        g.drawString(beats, left + 36 - g.getFontMetrics().stringWidth(beats) / 2, top + 11);
-        g.setFont(new Font(Font.SERIF, Font.BOLD | Font.ITALIC, 16));
-        g.drawString("4", left + 31, bottom - 1);
-        g.setFont(MONO);
+        smallText(g, beats, left + 36 - beats.length()*3, top + 11);
+        smallText(g, "4", left + 31, bottom - 1);
         int start = Math.max(0, ticks(view.x) / song.bar());
         for (int bar = start; bar < Song.MAX_BARS; bar++) {
             int tick = bar * song.bar(), line = x(tick) - 14;
