@@ -1,0 +1,679 @@
+[
+  {
+    "title": "M1 · Project and evidence",
+    "goal": "Make the Java project reproducible and define how to verify behavior.",
+    "exit": "A clean checkout builds with the wrapper, the roadmap is linked, and each behavioral claim has a permitted source or an explicit uncertainty.",
+    "issues": [
+      {
+        "id": "M1.1",
+        "title": "Set up the public repository and delivery plan",
+        "area": "platform",
+        "priority": "P0",
+        "description": "Publish the source, roadmap and issue dependencies. Keep the supplied manual, user songs and emulator material local.",
+        "acceptance": [
+          "The repository links to a project containing the milestone issues.",
+          "Tracked files exclude the manual, personal projects, emulator images and generated builds."
+        ],
+        "depends": []
+      },
+      {
+        "id": "M1.2",
+        "title": "Build and test the desktop app with the Maven Wrapper",
+        "area": "platform",
+        "priority": "P0",
+        "description": "Use Java 17 or later, Swing and Java Sound for Windows, macOS and Linux. These are implementation choices.",
+        "acceptance": [
+          "The wrapper builds a runnable JAR and runs the test suite from a clean checkout.",
+          "The README provides Windows and Unix build and launch commands and identifies tested platforms."
+        ],
+        "depends": [
+          "M1.1"
+        ]
+      },
+      {
+        "id": "M1.3",
+        "title": "Define the behavioral evidence policy and verification matrix",
+        "area": "research",
+        "priority": "P0",
+        "description": "Use only the supplied manual volumes and optional observations of Notator SL running in an Atari ST emulator. The current PDF has contents on pp. 1–15, chapters 1–12 on pp. 16–145 and shortcut charts on pp. 146–149.",
+        "acceptance": [
+          "The matrix distinguishes documented behavior, emulator observations, modern choices and unknowns, with PDF pages or reproducible emulator steps.",
+          "Chapters 13–29, the appendix and missing printed pages 63–64 are flagged as gaps wherever only headings or fragments are available. No file analysis or disassembly is used."
+        ],
+        "depends": [
+          "M1.1"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M2 · Playable sequencer",
+    "goal": "Create a pattern, edit it visually, arrange it, play it and reopen the saved project.",
+    "exit": "The desktop app passes a create, edit, play, save, reopen and MIDI exchange walkthrough plus automated timing and rendering tests.",
+    "issues": [
+      {
+        "id": "M2.1",
+        "title": "Model patterns, tracks and musical time",
+        "area": "core",
+        "priority": "P0",
+        "description": "Implement immutable song data with 99 patterns of 16 tracks, 192 and 384 PPQ, and an initial quarter-note beat meter. See PDF pp. 28–34.",
+        "acceptance": [
+          "At 192 PPQ in 4/4, tick 288 shows 1 2 3 1 and a duration of 3456 shows 4 2 0 0.",
+          "Tests exercise both resolutions, pattern 99 and track 16, and reject invalid positions without altering the source song."
+        ],
+        "depends": [
+          "M1.2",
+          "M1.3"
+        ]
+      },
+      {
+        "id": "M2.2",
+        "title": "Render reversible track parameters and track loops",
+        "area": "core",
+        "priority": "P0",
+        "description": "Implement original or forced channel, transpose, velocity offset, delay, quantize, loop, hide and solo. See PDF pp. 40–49. Mark the initial quantize rounding rule as a modern choice pending chapter 17.",
+        "acceptance": [
+          "Tests compare transformed output with unchanged event data and restore the original playback when settings are cleared.",
+          "A four-beat loop repeats only the first four beats within the chosen render interval. Hidden and soloed tracks produce the expected filtered output."
+        ],
+        "depends": [
+          "M2.1"
+        ]
+      },
+      {
+        "id": "M2.3",
+        "title": "Play patterns with Java Sound and cycle locators",
+        "area": "midi",
+        "priority": "P0",
+        "description": "Route the selected pattern through one MIDI output. Implement Start, Pause, Continue, Stop and Cycle using PDF pp. 35–39.",
+        "acceptance": [
+          "Start uses the left locator in cycle mode. Cycling from bar 1 to 5 excludes tick 3072 at 192 PPQ in 4/4.",
+          "Pause and Continue preserve position, the second Stop rewinds, and a missing output produces an actionable message."
+        ],
+        "depends": [
+          "M2.2"
+        ]
+      },
+      {
+        "id": "M2.4",
+        "title": "Arrange patterns on four simultaneous chains",
+        "area": "core",
+        "priority": "P0",
+        "description": "Let users place, edit and remove timed pattern references on chains a–d. PDF pp. 28–29 describe concurrency. Chapter 20 is listed on pp. 10–11 only.",
+        "acceptance": [
+          "A test places entries on all four chains and verifies independent starts and ends, including two adjacent entries on one chain.",
+          "Switching Arrange off plays the selected pattern. Editing a reused pattern updates each occurrence."
+        ],
+        "depends": [
+          "M2.2"
+        ]
+      },
+      {
+        "id": "M2.5",
+        "title": "Edit notes, controllers and program changes in the event list",
+        "area": "editor",
+        "priority": "P0",
+        "description": "Use the position, kind, channel, data and duration fields from PDF pp. 65–67 and 73–84. Preserve the source MIDI values.",
+        "acceptance": [
+          "Users can add, edit and delete all three event kinds and see valid data bounds.",
+          "Simultaneous notes sort by ascending pitch and pitch 60 appears as C3. Event edits are reflected in the next playback."
+        ],
+        "depends": [
+          "M2.1"
+        ]
+      },
+      {
+        "id": "M2.6",
+        "title": "Share notes between the Matrix and a treble staff",
+        "area": "score",
+        "priority": "P0",
+        "description": "Use one event model for list, piano roll and basic staff editing. See PDF pp. 73–74 and 93–102. Treat the Matrix layout as provisional because chapter 16 is only listed on p. 8.",
+        "acceptance": [
+          "Adding, moving, copying and removing a note in one graphical view updates the other view and the list.",
+          "Switching views preserves the event pitch, velocity, duration and tick. A sixteenth step advances 48 ticks at 192 PPQ."
+        ],
+        "depends": [
+          "M2.5"
+        ]
+      },
+      {
+        "id": "M2.7",
+        "title": "Save and reopen versioned .nsl projects",
+        "area": "files",
+        "priority": "P0",
+        "description": "Define a modern JSON format for the complete editable song. PDF pp. 34 and 38 mention project settings, while chapter 28 on p. 15 supplies no native file layout.",
+        "acceptance": [
+          "A round trip preserves resolution, events, parameters, patterns, clips and both locators.",
+          "Readers reject malformed and unsupported versions without replacing the open song. The UI distinguishes .nsl from Atari song files."
+        ],
+        "depends": [
+          "M2.4",
+          "M2.5"
+        ]
+      },
+      {
+        "id": "M2.8",
+        "title": "Exchange Standard MIDI Files and document conversion limits",
+        "area": "files",
+        "priority": "P0",
+        "description": "Use Java Sound for MIDI import and export. PDF p. 15 lists chapter 28 only, so document the chosen mappings separately from original behavior.",
+        "acceptance": [
+          "A synthetic event fixture survives export and reimport with expected channel, pitch, velocity, duration, controller and program values.",
+          "Tests cover resolution conversion and unsupported input. Documentation identifies losses such as arrangement structure and unsupported event kinds."
+        ],
+        "depends": [
+          "M2.2",
+          "M2.4",
+          "M2.5"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M3 · MIDI capture and transport",
+    "goal": "Record and correct performances with predictable transport and recovery.",
+    "exit": "Simulated MIDI input passes the recording matrix across count-in, cycle boundaries, undo, unplug and restart.",
+    "issues": [
+      {
+        "id": "M3.1",
+        "title": "Capture MIDI input with monitoring and a count-in",
+        "area": "midi",
+        "priority": "P0",
+        "description": "Implement selectable input, MIDI Thru, metronome, count-in and note pairing from PDF pp. 22, 37, 40–41, 57–59 and 65. Keep chapter 21 settings provisional where p. 11 only names them.",
+        "acceptance": [
+          "A virtual input captures a chord and releases it using both explicit Note Off and zero-velocity Note On.",
+          "The default four-beat count-in precedes the downbeat. Stop and disconnect release monitored notes without leaving a stuck key."
+        ],
+        "depends": [
+          "M2.3",
+          "M2.5"
+        ]
+      },
+      {
+        "id": "M3.2",
+        "title": "Implement replace, merge and drop recording",
+        "area": "midi",
+        "priority": "P0",
+        "description": "Implement record-delete, record-merge and Drop with undo. See PDF pp. 36–38 and 57–59. Flag commands that depend on the missing printed pp. 63–64.",
+        "acceptance": [
+          "Recording twice in replace and merge modes gives distinct expected event sets, each reversible with undo.",
+          "Dropping in and out during playback leaves transport running and changes only the armed track."
+        ],
+        "depends": [
+          "M3.1",
+          "M2.7"
+        ]
+      },
+      {
+        "id": "M3.3",
+        "title": "Support cycle overdub, punch and automatic drop",
+        "area": "midi",
+        "priority": "P1",
+        "description": "Use the recording cases on PDF pp. 59–64 for cycle merge and replace, layer undo, punch, capture buffer and automatic quantization.",
+        "acceptance": [
+          "Boundary tests inject events immediately before, at and after both locators in each mode.",
+          "A two-pass overdub can undo the last layer. Buffer recovery and post-record quantization preserve original performance timing for restoration."
+        ],
+        "depends": [
+          "M3.2"
+        ]
+      },
+      {
+        "id": "M3.4",
+        "title": "Restore transport shortcuts and locator memories",
+        "area": "editor",
+        "priority": "P1",
+        "description": "Implement position reset, jumps, eight locator pairs, keyboard entry, mouse adjustments and macro behavior. Use PDF pp. 24–27, 30, 36–39 and 146–148.",
+        "acceptance": [
+          "Shift with F3–F10 stores eight independent locator pairs that survive project reload and recall to the left locator.",
+          "Tests cover keypad transport, C for cycle, A for arrange, H for hide and O for solo. Text fields keep normal typing and laptops have accessible alternatives."
+        ],
+        "depends": [
+          "M2.3",
+          "M2.4",
+          "M2.7"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M4 · Event editing and processing",
+    "goal": "Make detailed event edits reversible and consistent across the editors.",
+    "exit": "Editor scenarios verify note pairing, step entry, filtered edits and source recovery. Behaviors missing from the manual carry an evidence status.",
+    "issues": [
+      {
+        "id": "M4.1",
+        "title": "Preserve extended event types across editing and playback",
+        "area": "midi",
+        "priority": "P1",
+        "description": "Add pitch bend, channel and polyphonic pressure, SysEx and documented P_USER events from PDF pp. 65–73 and 84–86. Separate internal commands from transmitted MIDI.",
+        "acceptance": [
+          "Synthetic data for each supported event survives save and reload, including SysEx bytes and values at the range limits.",
+          "Internal events stay off the MIDI wire. Unsupported commands are visible and cannot trigger automatic file or device actions."
+        ],
+        "depends": [
+          "M2.5",
+          "M2.7"
+        ]
+      },
+      {
+        "id": "M4.2",
+        "title": "Complete event navigation, step entry and editing shortcuts",
+        "area": "editor",
+        "priority": "P1",
+        "description": "Implement Catch, Cue, display filters, insert, chord steps, rests, audition, fast edits and editor undo. See PDF pp. 74–93 and 147.",
+        "acceptance": [
+          "At 192 PPQ a sixteenth chord receives a default length of 47 pulses and advances 48 only after the final key release. Tab advances one rest.",
+          "Time changes keep the edited event selected. Length edits respect the next identical channel and pitch. An undo case restores a filtered edit."
+        ],
+        "depends": [
+          "M3.1",
+          "M3.4",
+          "M4.1"
+        ]
+      },
+      {
+        "id": "M4.3",
+        "title": "Extend Matrix editing and introduce Hyper Edit",
+        "area": "editor",
+        "priority": "P1",
+        "description": "Add zoom, length and velocity handles, drum and controller lanes, and selectable instrument sets. PDF pp. 73–75 and 147 give context. Chapters 15–16 on p. 8 are contents only.",
+        "acceptance": [
+          "An edit in each view changes the same underlying event once, including at a zoom boundary.",
+          "A controller lane and a drum lane can be edited independently. Undocumented interaction choices are identified pending manual detail or emulator observation."
+        ],
+        "depends": [
+          "M2.6",
+          "M4.2"
+        ]
+      },
+      {
+        "id": "M4.4",
+        "title": "Implement ghost tracks, pitch filters and velocity compression",
+        "area": "core",
+        "priority": "P1",
+        "description": "Add initialization, defaults, shared ghost sources, range and channel filters, output filters, compression and explicit normalization. See PDF pp. 40–56.",
+        "acceptance": [
+          "A source velocity of 100 produces echoes at 48, 96 and 144 pulses with velocities of 80, 60 and 40. Changing the source updates the echoes.",
+          "Fixed compression followed by an offset of 62 gives 126. Filters leave source events intact until an explicit, undoable processing action."
+        ],
+        "depends": [
+          "M2.2",
+          "M2.7"
+        ]
+      },
+      {
+        "id": "M4.5",
+        "title": "Add track, segment and pattern operations with undo",
+        "area": "editor",
+        "priority": "P1",
+        "description": "Cover copy, insert, swap, cut, merge, split, demix, length correction and duplicate removal. Use PDF pp. 53–56 and 90–93, with chapters 18–19 listed only on pp. 9–10.",
+        "acceptance": [
+          "Tests cover a copied segment crossing a bar boundary, a channel split and a merge between tracks with different settings.",
+          "Each destructive operation can be undone as one change. Tests verify untouched tracks and locator boundaries."
+        ],
+        "depends": [
+          "M4.2",
+          "M4.4"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M5 · Arrangement and musical timing",
+    "goal": "Build a complete song from patterns while retaining the original performance data.",
+    "exit": "Automated cases cover arrangement edits, seek behavior, meter and tempo changes, and reversible timing maps. Unsupported algorithms are named.",
+    "issues": [
+      {
+        "id": "M5.1",
+        "title": "Implement meter maps, tempo events and state restoration",
+        "area": "core",
+        "priority": "P1",
+        "description": "Support signature changes, elapsed time, tempo events, TRUE Program, Volume and Tempo. Use PDF pp. 30–35 and 57. Chapter 25 is listed on p. 13 only.",
+        "acceptance": [
+          "Tests prove that changing the meter display preserves event ticks and that tempo changes adjust elapsed time deterministically.",
+          "Start from a later position restores the relevant prior program, volume and tempo. Continue avoids replaying those commands."
+        ],
+        "depends": [
+          "M2.3",
+          "M4.1"
+        ]
+      },
+      {
+        "id": "M5.2",
+        "title": "Extend arrange entries and record into the selected pattern",
+        "area": "core",
+        "priority": "P1",
+        "description": "Add entry names, stop markers, upbeat and cut, transpose, mutes, groups, chaining and recording targets. See PDF pp. 29–32, 36–39 and 57–58. Chapter 20 detail is missing from pp. 10–11.",
+        "acceptance": [
+          "A start from the selected entry rounds down to the bar when required. An explicit stop marker ends the arrangement.",
+          "Recording stays in the selected pattern across entry boundaries. Entry transforms leave other uses of the pattern unchanged."
+        ],
+        "depends": [
+          "M2.4",
+          "M3.2",
+          "M5.1"
+        ]
+      },
+      {
+        "id": "M5.3",
+        "title": "Synchronize list and graphical arrangement editing",
+        "area": "editor",
+        "priority": "P1",
+        "description": "Implement a four-chain overview with move, resize, copy, zoom, locator loading, scrub and arrange-to-pattern operations. Chapter 20 is listed on PDF pp. 10–11 only. Verify each uncertain interaction separately.",
+        "acceptance": [
+          "Moving or resizing an entry in either view updates the other without shifting another chain.",
+          "A copied arrangement selection renders the expected event order. The status matrix records the evidence for double-pattern and 32-track behavior."
+        ],
+        "depends": [
+          "M4.5",
+          "M5.2"
+        ]
+      },
+      {
+        "id": "M5.4",
+        "title": "Support reversible quantize modes and groove templates",
+        "area": "core",
+        "priority": "P1",
+        "description": "Add capture ranges, note-on and length quantization, user grooves and adaptive timing. See PDF pp. 34, 40, 46 and 54–56. Chapter 17 on p. 9 names modes without defining their algorithms.",
+        "acceptance": [
+          "An off-grid fixture returns to its source ticks and lengths after each reversible mode is disabled. Fixing timing is a separate undoable operation.",
+          "Each mode has a documented example, an emulator observation, or a clearly labeled modern rule. No inferred groove claims original timing equivalence."
+        ],
+        "depends": [
+          "M4.4",
+          "M5.1"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M6 · Notation and printing",
+    "goal": "Turn editable performance data into readable parts and full scores.",
+    "exit": "Reference cases cover rhythmic layout, polyphony, symbols and print pagination. Visual corrections leave MIDI unchanged unless a documented playback option is enabled.",
+    "issues": [
+      {
+        "id": "M6.1",
+        "title": "Build the score partbox and rhythmic layout engine",
+        "area": "score",
+        "priority": "P1",
+        "description": "Implement snap, partbox entry, display quantization, overlap and rest correction, syncopation, tuplets, ties and beam grouping from PDF pp. 93–116.",
+        "acceptance": [
+          "A chord, an off-grid note, a triplet and a note across a bar line have repeatable staff placement with rests and ties.",
+          "Changing display quantization or graphical offsets preserves MIDI event data. Moving a note in musical time updates the event list."
+        ],
+        "depends": [
+          "M2.6",
+          "M5.1"
+        ]
+      },
+      {
+        "id": "M6.2",
+        "title": "Lay out clefs, keys, voices and multi-staff systems",
+        "area": "score",
+        "priority": "P1",
+        "description": "Add stems, heads, clef and key changes, enharmonic spelling, display transposition, full score, double staves and voice assignment. See PDF pp. 114–130.",
+        "acceptance": [
+          "Tests cover three voices on a single stave and four across a double stave, with independent rhythmic spacing.",
+          "Rendering a transposed part or changing a split point preserves source pitch. Key and clef changes appear at the expected tick."
+        ],
+        "depends": [
+          "M6.1"
+        ]
+      },
+      {
+        "id": "M6.3",
+        "title": "Add percussion maps, symbols and note attributes",
+        "area": "score",
+        "priority": "P1",
+        "description": "Use PDF pp. 131–145 for percussion display, attribute processing, dynamics, pedals, articulations, slurs, chord and guitar symbols, ornaments, grace and graphic notes.",
+        "acceptance": [
+          "Percussion mapping changes staff presentation without changing output pitch. Graphic notes remain silent and independent notes retain playback.",
+          "Pedal signs emit CC64. Accent and staccato only affect sound under the documented MIDI Meaning option, with undo restoring previous values."
+        ],
+        "depends": [
+          "M6.2"
+        ]
+      },
+      {
+        "id": "M6.4",
+        "title": "Attach lyrics, text and modern font styles to the score",
+        "area": "score",
+        "priority": "P1",
+        "description": "Support text anchors, lyric positioning and saved styles using PDF pp. 84–85 and shortcuts on p. 148. Chapter 13 is listed on p. 7 only. Treat Unicode and system fonts as modern choices.",
+        "acceptance": [
+          "Accented lyrics and free text survive a project round trip and retain their anchors after layout changes.",
+          "Font fallback and line wrapping are tested on a fixture with missing fonts. Original font compatibility remains explicitly scoped."
+        ],
+        "depends": [
+          "M6.2"
+        ]
+      },
+      {
+        "id": "M6.5",
+        "title": "Preview and print parts and full scores",
+        "area": "score",
+        "priority": "P1",
+        "description": "Add page margins, headers, bar grouping, system breaks, page preview and desktop printing. PDF pp. 7–8 list chapter 14 only. Track printer adaptations and IMG export as separate evidence gaps.",
+        "acceptance": [
+          "Preview and printed output agree on page count, bar boundaries and headers for a multi-page fixture.",
+          "Cancellation leaves the song intact. The compatibility matrix states what is known about legacy output and which desktop replacements were chosen."
+        ],
+        "depends": [
+          "M6.3",
+          "M6.4"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M7 · Routing, automation and synchronization",
+    "goal": "Route independent MIDI streams and follow transport or clock changes predictably.",
+    "exit": "Virtual devices verify all six output routes, automation, clock transitions and safe recovery. The hardware compatibility matrix identifies unverified functions.",
+    "issues": [
+      {
+        "id": "M7.1",
+        "title": "Route logical MIDI ports and manage studio settings",
+        "area": "midi",
+        "priority": "P1",
+        "description": "Map ports A–F, input filters, input merging, MIDI Thru, click, remote controls and reset options to Java Sound devices. Use PDF pp. 38–46 and 57. Chapters 21 and 23 are listed on pp. 11–12 only.",
+        "acceptance": [
+          "A virtual routing test distinguishes all 96 port and channel pairs and merges enabled inputs without sending a feedback loop.",
+          "Disconnection releases notes, surfaces unavailable routes and preserves saved mappings. Tests cover track defaults and settings reload."
+        ],
+        "depends": [
+          "M3.3",
+          "M4.4"
+        ]
+      },
+      {
+        "id": "M7.2",
+        "title": "Record fader automation and apply Transform rules",
+        "area": "midi",
+        "priority": "P1",
+        "description": "Implement the Realtime MIDI Generator, grouped snapshots, P_USER controls, transform conditions and maps for live and stored events. Use PDF pp. 35, 57–58 and 69–73. Chapters 22 and 24 appear only on pp. 12–13.",
+        "acceptance": [
+          "A virtual controller movement records and replays the same time and value sequence. Group recall affects the intended channels.",
+          "Transform tests cover copy, delete and value mapping, preserving the note-off pairing and an undoable source."
+        ],
+        "depends": [
+          "M4.1",
+          "M7.1"
+        ]
+      },
+      {
+        "id": "M7.3",
+        "title": "Synchronize internal and MIDI clock transport",
+        "area": "midi",
+        "priority": "P1",
+        "description": "Implement clock input and output, start, continue, stop, position tracking and tempo interpretation with a deterministic test clock. See PDF pp. 32–39. Chapters 25–26 on pp. 13–14 only list details.",
+        "acceptance": [
+          "Tests cover clock loss, resumption, tempo change, repositioning and recording against a synthetic clock stream.",
+          "Repeated starts leave no stuck notes or duplicate events. The timing report separates measured desktop behavior from verified original behavior."
+        ],
+        "depends": [
+          "M5.1",
+          "M7.1"
+        ]
+      },
+      {
+        "id": "M7.4",
+        "title": "Map legacy peripherals and synchronization workflows",
+        "area": "research",
+        "priority": "P2",
+        "description": "Inventory Unitor, Export, Human Touch, Steady Eye, SMPTE, tape transport and Soft Link. See PDF pp. 20–21, 32–33 and 45–46. Chapters 26–27 and 29 on pp. 13–15 provide headings only.",
+        "acceptance": [
+          "Each function has an evidence reference and a disposition of supported, modern substitute, unverified or deferred. Only supplied manual text and optional Atari ST emulator observations inform parity claims.",
+          "For supported timecode conversions, synthetic frame and offset tests cover each implemented rate. Unavailable device functions remain clearly identified in the UI and documentation."
+        ],
+        "depends": [
+          "M7.3"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M8 · Project data and interoperability",
+    "goal": "Protect current projects and document the exact limits of Atari file compatibility.",
+    "exit": "Project migration and recovery tests pass. Each native file operation has documented support criteria or an explicit deferral when evidence is insufficient.",
+    "issues": [
+      {
+        "id": "M8.1",
+        "title": "Catalogue documented file operations and emulator scenarios",
+        "area": "research",
+        "priority": "P0",
+        "description": "Use PDF pp. 34, 38, 41, 45, 72 and 90 for visible song and pattern settings. Chapter 28 on p. 15 contains no binary layouts. Use only supplied manual volumes and optional emulator observations of user actions and results.",
+        "acceptance": [
+          "The matrix lists .SON, .PAT, sequence, system, startup and MIDI operations with evidence, preserved state and open questions.",
+          "Each emulator scenario specifies synthetic user input, steps and observable outcomes. No original file internals, external format descriptions or other implementations are examined."
+        ],
+        "depends": [
+          "M1.3"
+        ]
+      },
+      {
+        "id": "M8.2",
+        "title": "Decide native format support from supplied documentation",
+        "area": "files",
+        "priority": "P1",
+        "description": "Assess read and write support for each native format independently. PDF p. 15 gives only chapter 28 headings. Implement only layouts explicitly documented in supplied manual volumes. Keep unsupported extensions out of import and export choices.",
+        "acceptance": [
+          "Each native operation has a cited manual layout and reproducible validation steps, or an explicit deferral naming the missing information.",
+          "Unsupported files never replace the open project. Any enabled writer saves to a new file and has a verified workflow in the emulator before a compatibility claim."
+        ],
+        "depends": [
+          "M8.1",
+          "M2.7"
+        ]
+      },
+      {
+        "id": "M8.3",
+        "title": "Migrate projects and recover interrupted saves",
+        "area": "files",
+        "priority": "P0",
+        "description": "Extend the modern .nsl schema to cover new fields, settings, score data, automation, presets and project notes. Use versioned migration, backups and recovery. PDF pp. 11 and 15 only list many corresponding original workflows.",
+        "acceptance": [
+          "An early project fixture migrates without losing source events or parameters. Current projects round-trip new settings, notation and routing references.",
+          "Interrupted writes leave a usable previous copy. Tests cover corrupt, future-version and read-only files, including a failed startup project load."
+        ],
+        "depends": [
+          "M2.7",
+          "M5.4",
+          "M6.5",
+          "M7.2"
+        ]
+      },
+      {
+        "id": "M8.4",
+        "title": "Expand MIDI exchange and report conversion losses",
+        "area": "files",
+        "priority": "P1",
+        "description": "Preserve supported tempo maps, meter changes, extended events, track names and routing information during MIDI exchange. This modern mapping is independent of undisclosed chapter 28 details on PDF p. 15.",
+        "acceptance": [
+          "Automated round trips cover simultaneous tracks, channel events, time maps and differing PPQ values with stated rounding bounds.",
+          "The user sees unsupported events and flattened project features before lossy export. Import errors leave the current document intact."
+        ],
+        "depends": [
+          "M2.8",
+          "M4.1",
+          "M5.1",
+          "M7.1"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "M9 · Cross-platform release",
+    "goal": "Ship independently tested desktop builds with a verifiable compatibility statement.",
+    "exit": "Windows, macOS and Linux packages pass the published checklist. Release notes link to test evidence, open limitations and deferred compatibility work.",
+    "issues": [
+      {
+        "id": "M9.1",
+        "title": "Run automated builds and tests on all target platforms",
+        "area": "platform",
+        "priority": "P0",
+        "description": "Use the Maven Wrapper on Windows, macOS and Linux with a supported JDK. Headless checks should use synthetic events and virtual devices. This is a modern delivery requirement.",
+        "acceptance": [
+          "All three operating systems produce runnable artifacts and test reports from the same commit, without personal files or emulator assets.",
+          "CI failures identify platform and JDK. A clean checkout requires no globally installed Maven or physical MIDI interface."
+        ],
+        "depends": [
+          "M1.2",
+          "M2.8"
+        ]
+      },
+      {
+        "id": "M9.2",
+        "title": "Verify complete workflows, timing and accessibility",
+        "area": "qa",
+        "priority": "P0",
+        "description": "Exercise keyboard and pointer editing, recording, arrangements, scoring, printing and recovery. Use PDF pp. 22–23, 36–39, 73–94 and 146–148 for manual cases and optional emulator comparisons for unresolved behavior.",
+        "acceptance": [
+          "The report records operating system, JDK, scaling, keyboard layout, project size, timing measurements and any untested paths for each run.",
+          "Regression checks verify no stuck notes, lost changes or duplicate events across repeated cycles and seeks. Screen-reader labels and keyboard-only completion are checked on each target."
+        ],
+        "depends": [
+          "M3.4",
+          "M5.3",
+          "M6.5",
+          "M7.3",
+          "M8.3",
+          "M8.4",
+          "M9.1"
+        ]
+      },
+      {
+        "id": "M9.3",
+        "title": "Package self-contained desktop distributions",
+        "area": "platform",
+        "priority": "P0",
+        "description": "Package a bundled runtime for each supported OS and document architecture, signing status, file locations, upgrades and removal. These are modern distribution choices.",
+        "acceptance": [
+          "On clean Windows, macOS and Linux systems, each package launches without an installed JDK, opens an .nsl file and exports MIDI.",
+          "Installation, upgrade and removal preserve user projects. Artifact versions and checksums match the tested build."
+        ],
+        "depends": [
+          "M9.1",
+          "M8.3"
+        ]
+      },
+      {
+        "id": "M9.4",
+        "title": "Publish release evidence and the remaining compatibility gaps",
+        "area": "qa",
+        "priority": "P0",
+        "description": "Review chapters 1–29, the appendix and shortcut charts against implemented behavior. PDF pp. 1–15 supply the coverage checklist. Include only permitted behavioral evidence and label modern decisions.",
+        "acceptance": [
+          "Every planned feature has a test or an explicit support status, with unresolved original behavior linked to the missing manual section or optional emulator scenario.",
+          "Release notes identify tested builds and platforms, known losses, deferred features and follow-up issues. All blocking regressions are resolved or the release remains pending."
+        ],
+        "depends": [
+          "M7.4",
+          "M8.2",
+          "M9.2",
+          "M9.3"
+        ]
+      }
+    ]
+  }
+]
