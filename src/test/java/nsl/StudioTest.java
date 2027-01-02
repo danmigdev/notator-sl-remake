@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.sound.midi.*;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -60,6 +61,11 @@ class StudioTest {
             d.dispatchEvent(new MouseEvent(d,kind,0,0,screenX,screenY,1,false,button));
     }
 
+    private static void press(Display display,int key) {
+        KeyEvent event=new KeyEvent(display,KeyEvent.KEY_PRESSED,0,0,key,KeyEvent.CHAR_UNDEFINED);
+        for (var listener : display.getKeyListeners()) listener.keyPressed(event);
+    }
+
     @Test void allZoomLevelsPreserveTargetsAndWideScreenAddsSpace() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Studio s = new Studio(new Transport());
@@ -79,17 +85,18 @@ class StudioTest {
                     assertEquals(0,layout.logicalX(layout.x()));
                     assertEquals(w-1,layout.logicalX(layout.x()+layout.scaledWidth()-1));
                     assertEquals(w,layout.logicalX(layout.x()+layout.scaledWidth()));
-                    click(d,w-61,135,1);
+                    click(d,w-69,155,1);
                     assertTrue(s.song.cycle());
-                    click(d,w-5,163,1);
+                    click(d,w-20,182,1);
                     assertFalse(s.song.cycle());
-                    click(d,w-433,34,1);
+                    click(d,w-428,48,1);
                     assertEquals(121,s.song.bpm());
-                    click(d,w-433,34,3);
+                    click(d,w-359,75,3);
                     assertEquals(120,s.song.bpm());
                     click(d,w-155,277,1);
+                    if (s.lane().name().isEmpty()) click(d,w/2+32,232,1);
                     assertTrue(s.editor);
-                    click(d,12,62,1);
+                    click(d,12,90,1);
                     assertFalse(s.editor);
                 }
             }
@@ -106,13 +113,139 @@ class StudioTest {
             var d=s.display;
             d.setSize(1800,800);
             int[] original=d.frame().getRGB(0,0,640,400,null,0,640);
-            click(d,490,7,1);
-            click(d,497,136,1);
+            click(d,33,7,1);
+            click(d,38,136,1);
             assertEquals(900,d.frame().getWidth());
-            click(d,490,7,1);
-            click(d,497,136,1);
+            click(d,33,7,1);
+            click(d,38,136,1);
             assertArrayEquals(original,d.frame().getRGB(0,0,640,400,null,0,640));
             s.close();
+        });
+    }
+
+    @Test void newTrackQuestionBlocksOtherCommandsAndOnlyInitializesOnce() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var s=new Studio(new Transport());
+            try {
+                Display d=s.display;
+                d.setSize(1280,800);
+                Song original=s.song;
+                press(d,KeyEvent.VK_E);
+                press(d,KeyEvent.VK_C);
+                click(d,255,54,1);
+                assertFalse(s.editor);
+                click(d,272,236,1);
+                assertSame(original,s.song);
+                press(d,KeyEvent.VK_E);
+                press(d,KeyEvent.VK_ESCAPE);
+                assertFalse(s.editor);
+                assertSame(original,s.song);
+                press(d,KeyEvent.VK_E);
+                press(d,KeyEvent.VK_ENTER);
+                assertTrue(s.editor);
+                assertEquals("* New *",s.lane().name());
+                assertTrue(s.lane().events().isEmpty());
+                press(d,KeyEvent.VK_E);
+                assertFalse(s.editor);
+                press(d,KeyEvent.VK_E);
+                assertTrue(s.editor);
+                press(d,KeyEvent.VK_ENTER);
+                s.history(false);
+                assertSame(original,s.song);
+            } finally { s.close(); }
+        });
+    }
+
+    @Test void positionColumnsAreSeparateAndResetInTwoSteps() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var s=new Studio(new Transport());
+            try {
+                Display d=s.display;
+                d.setSize(1600,800);
+                for (int w : new int[]{640,800}) {
+                    if (w!=640) d.wide();
+                    int[] unit={768,192,48,1};
+                    int[] start={517,549,573,597};
+                    int[] end={548,572,596,620};
+                    for (int i=0;i<4;i++) {
+                        click(d,w-640+start[i],51,1);
+                        assertEquals(unit[i],s.tick());
+                        click(d,w-640+end[i],66,3);
+                        assertEquals(0,s.tick());
+                    }
+                    s.seek(2*768+191);
+                    click(d,w-131,57,1);
+                    assertEquals(2*768,s.tick());
+                    click(d,w-131,57,1);
+                    assertEquals(0,s.tick());
+                }
+            } finally { s.close(); }
+        });
+    }
+
+    @Test void trackRowsAndArrangementCursorUseTheirOwnColumns() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var s=new Studio(new Transport());
+            try {
+                Display d=s.display;
+                d.setSize(1440,800);
+                click(d,305,115,1);
+                assertEquals(0,s.track);
+                click(d,305,116,1);
+                assertEquals(1,s.track);
+                click(d,305,355,1);
+                assertEquals(15,s.track);
+                assertTrue(s.song.clips().isEmpty());
+                click(d,411,348,1);
+                assertEquals(2,s.lane().channel());
+                click(d,495,109,3);
+                assertEquals(1,s.lane().channel());
+                click(d,225,348,1);
+                assertTrue(s.lane().hidden());
+                click(d,201,348,1);
+                assertFalse(s.lane().hidden());
+                for (int i=0;i<15;i++) s.putClip(-1,new Clip('a',i+1,768*i,768));
+                assertEquals(2,s.firstClip);
+                s.seek(72);
+                click(d,115,101,1);
+                assertEquals(2,s.entry);
+                press(d,KeyEvent.VK_F1);
+                assertEquals(1,s.entry);
+                assertEquals(1,s.firstClip);
+                press(d,KeyEvent.VK_F2);
+                assertEquals(3,s.song.active());
+                assertEquals(72,s.tick());
+            } finally { s.close(); }
+        });
+    }
+
+    @Test void scaledDividerDragLeavesTheScoreAndEventSelectionIntact() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var s=new Studio(new Transport());
+            try {
+                Display d=s.display;
+                d.setSize(1500,800);
+                d.zoomTo(2);
+                d.wide();
+                s.showScore(true);
+                s.add(0,60);
+                var before=s.song;
+                var layout=d.layoutForView();
+                d.frame();
+                assertEquals(210,d.divider);
+                int x=layout.x()+300;
+                int[] kinds={MouseEvent.MOUSE_PRESSED,MouseEvent.MOUSE_DRAGGED,MouseEvent.MOUSE_RELEASED};
+                for (int kind:kinds) {
+                    int y=layout.y()+(kind==MouseEvent.MOUSE_PRESSED?315:375);
+                    d.dispatchEvent(new MouseEvent(d,kind,0,0,x,y,1,false,MouseEvent.BUTTON1));
+                }
+                d.frame();
+                assertEquals(250,d.divider);
+                assertEquals(128,s.notes.getHeight());
+                assertSame(before,s.song);
+                assertEquals(0,s.selected);
+                assertTrue(s.score);
+            } finally { s.close(); }
         });
     }
 
@@ -132,6 +265,7 @@ class StudioTest {
                 Display d=s.display;
                 d.setSize(1280,800);
                 click(d,491,281,1);
+                click(d,351,231,1);
                 assertTrue(s.editor);
                 d.frame();
                 Point p=s.notes.getViewPosition();

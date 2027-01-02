@@ -4,7 +4,7 @@ An independent desktop MIDI sequencer for Windows, macOS and Linux. The aim is t
 
 ![Current remake main page at 2× logical resolution](docs/images/main.png)
 
-The monochrome layout is provisional. [The first emulator comparisons](docs/emulator.md) found differences on the main, score and Matrix pages. The archived 3.0 edition is modified. Verification against retail 3.00 remains open. See the [display inventory and comparison tool](docs/display.md).
+The main page now differs from the [provisional Atari frame](docs/emulator.md) at 573 of 256,000 pixels. The archived 3.0 edition is modified. Verification against retail 3.00 remains open. See the [display inventory and comparison tool](docs/display.md).
 
 ## Run
 
@@ -19,14 +19,14 @@ The Maven Wrapper downloads build dependencies on first use. Run `java -jar targ
 
 ## First session
 
-1. Select a track. Press **E** to open the event editor. Pick a duration in the left partbox, then click the staff to place a note. **K** opens Matrix and **N** returns to the staff.
+1. Select a track and press **E**. On an empty track, press **Return** to create it or **Esc** to cancel. Pick a duration in the left partbox, then click the staff to place a note. **K** opens Matrix and **N** returns to the staff.
 2. Drag a note to move it. Shift-drag copies it. Right-click a note to delete it. Double-click an event row to edit its source data. **Insert** adds a note, controller or program change in the editor.
 3. Use **0** for Start, the decimal key for Pause or Continue and keypad Enter for Stop. A second Stop rewinds. **E** returns to the main page.
 4. Click the upper or lower locator numbers to set a loop. Enter a bar number or all four position fields. **C** toggles Cycle. The right locator is excluded.
 5. On the main page double-click a track to set playback parameters. Left and right clicks on supported numeric fields raise and lower their values. **H** hides the track and **O** solos it.
-6. On the main page use **Insert** to add a timed pattern reference to chain a, b, c or d. **A** switches between the selected pattern and the arrangement. Use **File → Save project** to keep all editable data.
+6. On the main page use **Insert** to add a timed pattern reference to chain a, b, c or d. The first row in an empty arrangement is a placeholder. **F1** and **F2** select the previous and next entry. **A** switches between the selected pattern and the arrangement. Use **File → Save project** to keep all editable data.
 
-**Display** offers fit, five zoom levels and a wide layout. Ctrl with plus, minus or zero zooms in, out or fits. Shift with the mouse wheel scrolls the editor horizontally. Use the same shortcuts with Command on macOS. System dialogs and the pointer still require visual work.
+**Desk** offers fit, five zoom levels and a wide layout. Ctrl with plus, minus or zero zooms in, out or fits. Shift with the mouse wheel scrolls the editor horizontally. Use the same shortcuts with Command on macOS. System dialogs and the pointer still require visual work.
 
 ## Record a pattern
 

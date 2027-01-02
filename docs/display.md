@@ -37,7 +37,7 @@ The comparison checks all logical pixels, rejects different dimensions and retur
 
 ## Wide mode and zoom
 
-The default width stays fixed. **Display → Wide layout** adds columns and horizontal editing space while preserving the original logical height and control sizes. **Fit window** keeps the original aspect ratio. Fixed presentation sizes of 100%, 150%, 200%, 300% and 400% use nearest-neighbor sampling. Prefer integer sizes for regular pixel widths. Scroll bars appear when the canvas exceeds the window.
+The default width stays fixed. **Desk → Wide layout** expands the arrangement, track names and horizontal editing space while preserving the original logical height and control sizes. **Fit window** keeps the original aspect ratio. Fixed presentation sizes of 100%, 150%, 200%, 300% and 400% use nearest-neighbor sampling. Prefer integer sizes for regular pixel widths. Scroll bars appear when the canvas exceeds the window.
 
 The application uses a one-bit surface for the main and edit pages, menus, counters and controls. The same transform maps pointer input back to logical pixels. Startup forms, file selectors and notices currently use Swing with scaled typography constrained by desktop space. Their borders, icons, native pointer and OS scrollbars are provisional. Full zoom coverage of desktop chrome is tracked under [#44](https://github.com/danmigdev/notator-sl-remake/issues/44).
 

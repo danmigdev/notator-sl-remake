@@ -19,8 +19,8 @@ final class Display extends JComponent implements Scrollable {
     private final Studio s;
     private final List<Menu> menus = new ArrayList<>();
     private int open = -1, hover = -1, scaleIndex;
-    private boolean wide, dragging, resizing;
-    int divider = 183;
+    private boolean wide, dragging, resizing, createTrack;
+    int divider = 210;
     private BufferedImage buffer;
     private List<Raster.Target> targets = List.of();
     private record Command(String label,Runnable invoke) {}
@@ -44,6 +44,7 @@ final class Display extends JComponent implements Scrollable {
             @Override public void mouseMoved(MouseEvent e) { handle(e); }
             @Override public void mouseExited(MouseEvent e) { handle(e); }
             @Override public void mouseWheelMoved(MouseWheelEvent e) {
+                if (createTrack) return;
                 Layout l = layoutForView();
                 int n=e.getWheelRotation();
                 if (e.isControlDown() || e.isMetaDown()) zoom(n<0?1:-1);
@@ -68,23 +69,21 @@ final class Display extends JComponent implements Scrollable {
 
     private Command file(String label) { return new Command(label,() -> s.fileCommand.accept(label)); }
     private void menu(String name,Command... entries) {
-        int x=5;
+        int x=16;
         if (!menus.isEmpty()) {
             Menu previous=menus.get(menus.size()-1);
             x=previous.x+previous.width;
         }
-        menus.add(new Menu(name,x,8*name.length()+18,List.of(entries)));
+        menus.add(new Menu(name,x,8*name.length()+16,List.of(entries)));
     }
 
     private void buildMenus() {
+        menu("Desk",new Command("Fit window   Ctrl 0",() -> zoomTo(0)),
+                new Command("100%",() -> zoomTo(1)),new Command("150%",() -> zoomTo(2)),
+                new Command("200%",() -> zoomTo(3)),new Command("300%",() -> zoomTo(4)),
+                new Command("400%",() -> zoomTo(5)),new Command("Wide layout",this::wide));
         menu("File",file("New song"),file("Open project"),file("Save project"),file("Save as"),
                 file("Import MIDI"),file("Export MIDI"),file("Quit"));
-        menu("Edit",new Command("Event editor     E",() -> s.showEditor(!s.editor)),
-                new Command("Score            N",() -> s.showScore(true)),
-                new Command("Matrix           K",() -> s.showScore(false)),
-                new Command("Insert         Ins",s::insert),new Command("Edit selected",s::modify),
-                new Command("Delete         Del",s::delete),new Command("Undo        Ctrl+Z",() -> s.history(false)),
-                new Command("Redo        Ctrl+Y",() -> s.history(true)));
         menu("Functions",new Command("Track parameters",s::parameters),new Command("Pattern name",s::renamePattern),
                 new Command("Add arrange entry",() -> s.editEntry(true)),
                 new Command("Arrange          A",s::arrange),new Command("Cycle            C",s::cycle),
@@ -99,11 +98,14 @@ final class Display extends JComponent implements Scrollable {
         menu("Flags",new Command("Catch            L",() -> s.catchPlay=!s.catchPlay));
         menu("Options",new Command("Keyboard help",() -> notice(
                 "E    Main page / event editor\nN    Score      K    Matrix\nInsert    Add entry or event\nDouble-click a row to edit it.\nLeft / right click a value to increase / decrease.\n0    Start    Enter    Stop    .    Pause / Continue\nC    Cycle    A    Arrange    H    Hide    O    Solo\nCtrl + / -    Zoom     Ctrl 0    Fit\nShift + wheel    Scroll time in the editor")),
-                new Command("About this build",() -> notice("Notator SL Remake    0.1\nManual-based development build.\nScreen geometry and fonts await emulator verification.\nAdvanced notation and native Atari files are pending.")));
-        menu("Display",new Command("Fit window   Ctrl 0",() -> zoomTo(0)),
-                new Command("100%",() -> zoomTo(1)),new Command("150%",() -> zoomTo(2)),
-                new Command("200%",() -> zoomTo(3)),new Command("300%",() -> zoomTo(4)),
-                new Command("400%",() -> zoomTo(5)),new Command("Wide layout",this::wide));
+                new Command("About this build",() -> notice("Notator SL Remake    0.1\nIndependent Java edition.\nProvisional screen measurements from Atari ST emulation.\nAdvanced notation and native Atari files are pending.")));
+        menu("Edit",new Command("Event editor     E",this::requestEditor),
+                new Command("Score            N",() -> s.showScore(true)),
+                new Command("Matrix           K",() -> s.showScore(false)),
+                new Command("Insert         Ins",s::insert),new Command("Edit selected",s::modify),
+                new Command("Delete         Del",s::delete),new Command("Undo        Ctrl+Z",() -> s.history(false)),
+                new Command("Redo        Ctrl+Y",() -> s.history(true)));
+        menu("Copy",new Command("Copy selected",s::copySelected));
     }
 
     void notice(String message) {
@@ -111,9 +113,51 @@ final class Display extends JComponent implements Scrollable {
     }
     void unavailable() { notice("This function is still under development.\nSee the project roadmap for its current status."); }
 
+    void requestEditor() {
+        open=hover=-1;
+        if (!s.editor && !s.recording() && s.lane().name().isEmpty() && s.lane().events().isEmpty()) {
+            createTrack=true;
+            repaint();
+        } else s.showEditor(!s.editor);
+    }
+
+    private void answerTrack(boolean accept) {
+        createTrack=false;
+        if (accept) {
+            s.initializeTrack();
+            s.showEditor(true);
+        }
+        requestFocusInWindow();
+        repaint();
+    }
+
+    private void trackPrompt(Raster r) {
+        int x=(r.width-238)/2;
+        r.frame(x,158,238,102);
+        r.fill(x+3,161,235,97,true);
+        r.fill(x+4,162,230,94,false);
+        for (int i=0;i<15;i++) {
+            r.fill(x+12+i,178+2*i,30-2*i,2,true);
+            if (i>0 && i<13) r.fill(x+14+i,178+2*i,26-2*i,2,false);
+        }
+        r.large(x+23,181,"?",false);
+        r.large(x+51,177,"Do you want",false);
+        r.large(x+51,193,"to create a new track?",false);
+        r.fill(x+47,219,64,27,true);
+        r.fill(x+49,221,59,22,false);
+        r.large(x+55,223,"Cancel",false);
+        r.fill(x+118,218,66,29,true);
+        r.fill(x+121,221,59,22,false);
+        r.large(x+143,223,"OK",false);
+    }
+
     private void shortcut(KeyEvent e) {
         int key=e.getKeyCode();
         Forms.scale(layoutForView().scale);
+        if (createTrack) {
+            if (key==VK_ENTER || key==VK_ESCAPE) answerTrack(key==VK_ENTER);
+            return;
+        }
         if (key == VK_ESCAPE && open >= 0) { open=hover=-1; repaint(); return; }
         open=hover=-1;
         if (e.isControlDown() || e.isMetaDown()) {
@@ -129,7 +173,7 @@ final class Display extends JComponent implements Scrollable {
             }
         } else {
             switch (key) {
-                case VK_E -> s.showEditor(!s.editor);
+                case VK_E -> requestEditor();
                 case VK_N -> s.showScore(true);
                 case VK_K -> s.showScore(false);
                 case VK_C -> s.cycle();
@@ -140,6 +184,9 @@ final class Display extends JComponent implements Scrollable {
                 case VK_H -> s.hideTrack();
                 case VK_O -> s.solo();
                 case VK_L -> s.catchPlay=!s.catchPlay;
+                case VK_F1,VK_F2 -> {
+                    if (!s.editor) ArrangementPanel.move(s,key==VK_F1?-1:1);
+                }
                 case VK_INSERT -> s.insert();
                 case VK_DELETE -> s.delete();
                 case VK_BACK_SPACE -> { if(e.isShiftDown()) s.parameters(); else if(s.editor) s.delete(); }
@@ -223,6 +270,7 @@ final class Display extends JComponent implements Scrollable {
         Raster r=new Raster(g,width);
         new Panels(s,r).draw();
         drawMenus(r);
+        if (createTrack) trackPrompt(r);
         if (s.recording()) {
             for (int i=0;i<pixels.length;i++) pixels[i]=(byte)~pixels[i];
         }
@@ -248,7 +296,7 @@ final class Display extends JComponent implements Scrollable {
         for (int i=0;i<menus.size();i++) {
             var m=menus.get(i);
             if (i==open) r.fill(m.x,0,m.width,18,true);
-            r.text(m.x,0,m.width,18,m.name,false,i==open,true);
+            r.large(m.x+8,1,m.name,i==open);
         }
         if (open<0) return;
         Menu menu=menus.get(open);
@@ -258,8 +306,8 @@ final class Display extends JComponent implements Scrollable {
         for (int i=0;i<menu.entries.size();i++) {
             int y=19+i*18;
             if (i==hover) r.fill(x+1,y,184,18,true);
-            boolean check = menu.name.equals("Display") && (i==scaleIndex || i==6 && wide);
-            r.line(x+3,y+1,181,(check?"* ":"  ")+menu.entries.get(i).label,i==hover);
+            boolean check = menu.name.equals("Desk") && (i==scaleIndex || i==6 && wide);
+            r.large(x+3,y+1,(check?"* ":"  ")+menu.entries.get(i).label,i==hover);
         }
     }
 
@@ -295,16 +343,14 @@ final class Display extends JComponent implements Scrollable {
         if (press) {
             requestFocusInWindow();
             Forms.scale(l.scale);
-            if (open<0 && !s.editor && SwingUtilities.isRightMouseButton(e)) {
-                if (x>=l.width-61 && x<l.width-4 && y>=220 && y<256) {
-                    s.record(true,false);
-                    return;
-                }
-                if (x>=l.width-47 && x<l.width-4 && y>=267 && y<341) {
-                    if (s.recording()) s.drop();
-                    return;
-                }
+        }
+        if (createTrack) {
+            if (press && SwingUtilities.isLeftMouseButton(e)) {
+                int left=(l.width-238)/2;
+                if (x>=left+47 && x<left+111 && y>=219 && y<246) answerTrack(false);
+                if (x>=left+118 && x<left+184 && y>=218 && y<247) answerTrack(true);
             }
+            return;
         }
         if (resizing) {
             if (release) resizing=false;

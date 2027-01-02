@@ -39,6 +39,20 @@ final class Raster {
     }
     void line(int x,int y,int w,String label,boolean inverted) { text(x,y,w,16,label,false,inverted,false); }
     void small(int x,int y,int w,int h,String label,boolean inverted) { text(x,y,w,h,label,true,inverted,true); }
+    void large(int x,int y,String label,boolean inverted) {
+        g.setColor(inverted ? Color.WHITE : Color.BLACK);
+        CellFont.draw(g,x,y,label,false);
+    }
+    void tiny(int x,int y,String label,boolean inverted) {
+        g.setColor(inverted ? Color.WHITE : Color.BLACK);
+        CellFont.draw(g,x,y,label,true);
+    }
+    void dots(int x,int y,int w,int h) {
+        fill(x,y,w,h,false);
+        g.setColor(Color.BLACK);
+        for (int j=y|1;j<y+h;j+=2)
+            for (int i=x|1;i<x+w;i+=2) g.fillRect(i,j,1,1);
+    }
     void hit(int x,int y,int w,int h,Consumer<Click> action) {
         targets.add(new Target(new Rectangle(x,y,w,h),action));
     }
@@ -62,6 +76,6 @@ final class Raster {
         fill(x,y,w,h,false);
         g.setColor(Color.BLACK);
         for (int j = y; j < y+h; j++)
-            for (int i = x + (j&1); i < x+w; i+=2) g.fillRect(i,j,1,1);
+            for (int i = x + ((x+j)&1); i < x+w; i+=2) g.fillRect(i,j,1,1);
     }
 }

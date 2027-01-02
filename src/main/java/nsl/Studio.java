@@ -157,6 +157,26 @@ final class Studio implements NoteCanvas.Listener {
         Lane next = Forms.track(display,lane(),track + 1);
         if (next != null) setLane(next);
     }
+    // An empty track shows its insertion channel. Recorded data with no
+    // override must retain each event's original MIDI channel.
+    private static int displayedChannel(Lane lane) {
+        return lane.events().isEmpty() ? Math.max(1,lane.channel()) : lane.channel();
+    }
+
+    String parameterValue(int which,Lane lane) {
+        int value = switch (which) {
+            case 0 -> displayedChannel(lane);
+            case 1 -> lane.quantize()==0 ? song.ppq()*4 : lane.quantize();
+            case 3 -> lane.transpose();
+            case 4 -> lane.velocity();
+            case 6 -> lane.loop();
+            case 7 -> lane.delay();
+            default -> 0;
+        };
+        if (value==0) return which==0 ? "orig" : "";
+        return Integer.toString(value);
+    }
+
     void adjust(int which,int delta) {
         parameter = which;
         Lane t = lane();
@@ -165,7 +185,8 @@ final class Studio implements NoteCanvas.Listener {
             var grids = List.of(0,64,32,16,8,4);
             q = grids.get(clamp(grids.indexOf(q)+delta,0,grids.size()-1));
         }
-        setLane(new Lane(t.name(),clamp(t.channel()+(which==0?delta:0),0,16),q,
+        int channel=which==0 ? clamp(displayedChannel(t)+delta,0,16) : t.channel();
+        setLane(new Lane(t.name(),channel,q,
                 clamp(t.transpose()+(which==3?delta:0),-96,96),clamp(t.velocity()+(which==4?delta:0),-126,126),
                 clamp(t.delay()+(which==7?delta:0),-1536,1536),clamp(t.loop()+(which==6?delta:0),0,256),
                 t.hidden(),t.events()));
@@ -176,6 +197,13 @@ final class Studio implements NoteCanvas.Listener {
     }
     void locators() { change(Forms.locators(display,song)); }
     void setLane(Lane next) { change(song.withPattern(current().withTrack(track,next))); }
+
+    void initializeTrack() {
+        Lane t=lane();
+        if (t.name().isEmpty() && t.events().isEmpty())
+            setLane(new Lane("* New *",t.channel(),t.quantize(),t.transpose(),t.velocity(),t.delay(),
+                    t.loop(),t.hidden(),t.events()));
+    }
 
     @Override public void stepChanged(int value) {
         denominator = value;
@@ -248,12 +276,28 @@ final class Studio implements NoteCanvas.Listener {
         try {
             change(song.withClips(entries));
             entry = clip == null ? -1 : song.clips().indexOf(clip);
-            if (entry >= 0) firstClip = clamp(firstClip,entry-15,entry);
+            if (entry >= 0) firstClip = clamp(firstClip,entry-ArrangementPanel.ROWS+1,entry);
         } catch (IllegalArgumentException ex) { Forms.error(display,ex); }
     }
     void insert() { if (editor) editEvent(true); else editEntry(true); }
     void modify() { if (editor) editEvent(false); else editEntry(false); }
     void delete() { if (editor) remove(selected); else if (entry >= 0) putClip(entry,null); }
+
+    void copySelected() {
+        if (recording()) return;
+        if (editor && selected>=0) {
+            Event source=lane().events().get(selected);
+            int next=source.tick()+Math.max(step(),source.length());
+            Event copy=next+source.length()<=song.maxTick() ? source.moved(next,source.data1()) : source;
+            put(-1,Forms.event(display,song,copy,true));
+        } else if (!editor && entry>=0) {
+            Clip source=song.clips().get(entry);
+            Clip copy=source.end()+source.length()<=song.maxTick()
+                    ? new Clip(source.chain(),source.pattern(),source.end(),source.length()) : source;
+            Clip target=Forms.entry(display,song,copy);
+            if (target!=null) putClip(-1,target);
+        } else display.notice(editor ? "Select an event to copy." : "Select an arrangement entry to copy.");
+    }
 
     void goTo() {
         Integer position = Forms.position(display,song,tick());
