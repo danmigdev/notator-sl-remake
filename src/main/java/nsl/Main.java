@@ -17,6 +17,10 @@ public final class Main {
     private Path directory;
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && (args[0].equals("--capture") || args[0].equals("--compare"))) {
+            ScreenCheck.run(args);
+            return;
+        }
         if (args.length == 1 && args[0].equals("--check")) {
             SwingUtilities.invokeAndWait(() -> {
                 var app = new Studio(new Transport());

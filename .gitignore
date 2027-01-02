@@ -17,3 +17,4 @@ target/
 *.rom
 *.img
 *.tos
+/references/

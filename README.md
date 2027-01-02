@@ -2,21 +2,48 @@
 
 An independent desktop MIDI sequencer for Windows, macOS and Linux. The aim is to reproduce the **documented workflow of Notator SL 3.00**, one testable behavior at a time. This is an early development project.
 
+![Current remake main page at 2× logical resolution](docs/images/main.png)
+
+The monochrome layout is provisional. The manual provides cropped panels. Exact matching requires full-screen Atari ST emulator captures. See the [display inventory and comparison tool](docs/display.md).
+
+## Run
+
+Use Java 17 or newer. A local build needs a JDK. The [desktop workflow](https://github.com/danmigdev/notator-sl-remake/actions/workflows/desktop.yml) also produces a JAR and test reports for each platform.
+
+| Platform | Build and test | Launch after building |
+| --- | --- | --- |
+| Windows PowerShell | `.\mvnw.cmd verify` | `java -jar target/notator-sl-remake.jar` |
+| macOS or Linux | `./mvnw verify` | `java -jar target/notator-sl-remake.jar` |
+
+The Maven Wrapper downloads build dependencies on first use. Run `java -jar target/notator-sl-remake.jar --check` for an off-screen startup test. The main window uses Java Sound's built-in synthesizer when you press Start.
+
+## First session
+
+1. Select a track. Press **E** to open the event editor. Pick a duration in the left partbox, then click the staff to place a note. **K** opens Matrix and **N** returns to the staff.
+2. Drag a note to move it. Shift-drag copies it. Right-click a note to delete it. Double-click an event row to edit its source data. **Insert** adds a note, controller or program change in the editor.
+3. Use **0** for Start, the decimal key for Pause or Continue and keypad Enter for Stop. A second Stop rewinds. **E** returns to the main page.
+4. Click the upper or lower locator numbers to set a loop. Enter a bar number or all four position fields. **C** toggles Cycle. The right locator is excluded.
+5. On the main page double-click a track to set playback parameters. Left and right clicks on supported numeric fields raise and lower their values. **H** hides the track and **O** solos it.
+6. On the main page use **Insert** to add a timed pattern reference to chain a, b, c or d. **A** switches between the selected pattern and the arrangement. Use **File → Save project** to keep all editable data.
+
+**Display** offers fit, five zoom levels and a wide layout. Ctrl with plus, minus or zero zooms in, out or fits. Shift with the mouse wheel scrolls the editor horizontally. Use the same shortcuts with Command on macOS. System dialogs and the pointer still require visual work.
+
+## Scope
+
+| Area | Available | Open work |
+| --- | --- | --- |
+| Sequencer | 99 patterns of 16 tracks, 192/384 PPQ, four chains, one MIDI output | Full arrangement workflow, meter maps, sync and multiport routing |
+| Editing | Linked event list, horizontal Matrix and basic treble staff, undo and redo | Hyper Edit, full engraving, printing and complete shortcuts |
+| Files | Versioned JSON projects and Standard MIDI File import/export | Original Atari formats, project migrations and full MIDI event coverage |
+
+Use `.nsl` to preserve the song. MIDI export flattens the arrangement and track parameters. MIDI import accepts up to 16 populated tracks, the first tempo and meter, notes, controls and programs. Read the [format limits](docs/formats.md) before exchanging songs. Buttons for pending functions display a notice.
+
 ## Evidence
 
 Use only the supplied manual volumes and, where helpful, direct observations of the original application in an Atari ST emulator to establish original behavior. Cite one-based PDF pages or record the steps and observable result of an emulator session. Distinguish such evidence from modern design decisions. An entry in the contents alone cannot establish behavior.
 
-Keep manuals, original binaries, emulator resources, and personal song files local. Use synthetic test events. Native Atari song compatibility is an open question.
+Keep manuals, original binaries, emulator resources, and personal song files local. Use synthetic test events. The [verification matrix](docs/evidence.md) lists references and the questions that remain open.
 
 ## Plan
 
-Follow the [milestones](https://github.com/danmigdev/notator-sl-remake/milestones), [issues](https://github.com/danmigdev/notator-sl-remake/issues), or the [structured backlog](docs/backlog.json). The [maintainer project](https://github.com/users/danmigdev/projects/4) requires access.
-
-## Development
-
-Use a JDK version 17 or newer. The Maven Wrapper downloads build dependencies on first use.
-
-| Platform | Run tests |
-| --- | --- |
-| Windows PowerShell | `.\mvnw.cmd test` |
-| macOS or Linux | `./mvnw test` |
+The [thematic roadmap](ROADMAP.md) groups 45 issues into 10 milestones and five themes. Work is estimated in five-hour Codex windows. See the [milestones](https://github.com/danmigdev/notator-sl-remake/milestones), [issues](https://github.com/danmigdev/notator-sl-remake/issues), or [structured backlog](docs/backlog.json). The [maintainer project](https://github.com/users/danmigdev/projects/4) requires access.
