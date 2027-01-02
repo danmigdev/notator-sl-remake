@@ -91,12 +91,15 @@ final class Display extends JComponent implements Scrollable {
                 new Command("Locators",s::locators),new Command("Go to position",s::goTo));
         menu("Quantize",new Command("Track quantize",s::parameters));
         menu("MIDI",new Command("Start            0",s::start),new Command("Stop         Enter",s::stop),
-                new Command("Pause / Continue .",s::pause),new Command("Solo             O",s::solo),
+                new Command("Pause / Continue .",s::pause),new Command("Recording input",s::selectInput),
+                new Command("Record replace   *",() -> s.record(false,false)),
+                new Command("Record merge     R",() -> s.record(true,false)),
+                new Command("Drop         Space",s::drop),new Command("Solo             O",s::solo),
                 new Command("Hide             H",s::hideTrack));
         menu("Flags",new Command("Catch            L",() -> s.catchPlay=!s.catchPlay));
         menu("Options",new Command("Keyboard help",() -> notice(
                 "E    Main page / event editor\nN    Score      K    Matrix\nInsert    Add entry or event\nDouble-click a row to edit it.\nLeft / right click a value to increase / decrease.\n0    Start    Enter    Stop    .    Pause / Continue\nC    Cycle    A    Arrange    H    Hide    O    Solo\nCtrl + / -    Zoom     Ctrl 0    Fit\nShift + wheel    Scroll time in the editor")),
-                new Command("About this build",() -> notice("Notator SL Remake    0.1\nManual-based development build.\nScreen geometry and fonts await emulator verification.\nRecording, advanced notation and native Atari files are pending.")));
+                new Command("About this build",() -> notice("Notator SL Remake    0.1\nManual-based development build.\nScreen geometry and fonts await emulator verification.\nAdvanced notation and native Atari files are pending.")));
         menu("Display",new Command("Fit window   Ctrl 0",() -> zoomTo(0)),
                 new Command("100%",() -> zoomTo(1)),new Command("150%",() -> zoomTo(2)),
                 new Command("200%",() -> zoomTo(3)),new Command("300%",() -> zoomTo(4)),
@@ -130,6 +133,9 @@ final class Display extends JComponent implements Scrollable {
                 case VK_N -> s.showScore(true);
                 case VK_K -> s.showScore(false);
                 case VK_C -> s.cycle();
+                case VK_R -> s.record(true,false);
+                case VK_MULTIPLY -> s.record(false,false);
+                case VK_SPACE -> s.drop();
                 case VK_A -> s.arrange();
                 case VK_H -> s.hideTrack();
                 case VK_O -> s.solo();
@@ -217,6 +223,9 @@ final class Display extends JComponent implements Scrollable {
         Raster r=new Raster(g,width);
         new Panels(s,r).draw();
         drawMenus(r);
+        if (s.recording()) {
+            for (int i=0;i<pixels.length;i++) pixels[i]=(byte)~pixels[i];
+        }
         targets=r.targets;
         g.dispose();
         return buffer;
@@ -286,6 +295,16 @@ final class Display extends JComponent implements Scrollable {
         if (press) {
             requestFocusInWindow();
             Forms.scale(l.scale);
+            if (open<0 && !s.editor && SwingUtilities.isRightMouseButton(e)) {
+                if (x>=l.width-61 && x<l.width-4 && y>=220 && y<256) {
+                    s.record(true,false);
+                    return;
+                }
+                if (x>=l.width-47 && x<l.width-4 && y>=267 && y<341) {
+                    if (s.recording()) s.drop();
+                    return;
+                }
+            }
         }
         if (resizing) {
             if (release) resizing=false;

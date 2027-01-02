@@ -68,6 +68,7 @@ public final class Main {
 
     private void command(String name) {
         try {
+            if (studio.recording()) studio.stop();
             switch (name) {
                 case "New song" -> {
                     if (!allowReplace()) return;

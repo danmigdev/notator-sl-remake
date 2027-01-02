@@ -41,7 +41,7 @@ final class Panels {
         for (Pattern p : song.patterns().values())
             for (Lane lane : p.tracks())
                 for (Event e : lane.events()) count += e.kind() == Kind.NOTE ? 2 : 1;
-        r.box(4,23,66,Integer.toString(Math.max(0,500000-count)),"FREE",false);
+        r.box(4,23,66,Integer.toString(Math.max(0,500000-count-s.recorded())),"FREE",false);
         r.box(73,23,65,song.arrange() ? "ON" : "--","ARRANGE",song.arrange());
         r.on(73,23,65,29,s::arrange);
         r.box(141,23,w-582,s.editor ? "EDIT" : Integer.toString(song.active()),s.editor ? "MAIN" : "PATTERN",false);
@@ -52,8 +52,9 @@ final class Panels {
         r.box(x+75,23,44,"1/"+s.denominator,"FORMAT",false);
         r.hit(x+75,23,44,29,c -> s.stepChanged(clamp(c.right()?s.denominator/2:s.denominator*2,1,64)));
         r.box(x+122,23,62,song.beats()+" / 4","SIGNATURE",false);
-        long ms = tick * 60000L / (song.ppq()*song.bpm());
-        String elapsed = String.format(Locale.ROOT,"%02d %02d %02d.%03d",ms/3600000,ms/60000%60,ms/1000%60,ms%1000);
+        long ms = Math.max(0,tick) * 60000L / (song.ppq()*song.bpm());
+        String elapsed = tick < 0 ? "COUNT "+((song.ppq()-1-tick)/song.ppq())
+                : String.format(Locale.ROOT,"%02d %02d %02d.%03d",ms/3600000,ms/60000%60,ms/1000%60,ms%1000);
         r.box(x+187,23,112,elapsed,"h   min   sec  ms",false);
         r.frame(w-136,23,14,29);
         r.stipple(w-134,25,10,25);
@@ -67,8 +68,9 @@ final class Panels {
     }
 
     private String position(int at) {
-        return String.format(Locale.ROOT,"%4d %2d %2d %2d",at/song.bar()+1,at/song.ppq()%song.beats()+1,
-                at/(song.ppq()/4)%4+1,at%(song.ppq()/4)+1);
+        int within = Math.floorMod(at,song.bar());
+        return String.format(Locale.ROOT,"%4d %2d %2d %2d",Math.floorDiv(at,song.bar())+1,within/song.ppq()+1,
+                within/(song.ppq()/4)%4+1,within%(song.ppq()/4)+1);
     }
 
     private void arrangement(int width) {
@@ -193,10 +195,10 @@ final class Panels {
         r.on(x,135,57,29,s.display::unavailable);
         r.box(x+60,135,57,song.cycle()?"O N":"--","CYCLE",song.cycle());
         r.on(x+60,135,57,29,s::cycle);
-        r.key(x,176,56,35,"DROP","SPACE",false,s.display::unavailable);
+        r.key(x,176,56,35,"DROP","SPACE",s.recording(),s::drop);
         r.key(x+60,176,57,35,"UNDO","",false,() -> s.history(false));
         r.key(x,220,56,36,"PUNCH","",false,s.display::unavailable);
-        r.key(x+60,220,57,36,"RECORD","*",false,s.display::unavailable);
+        r.key(x+60,220,57,36,"RECORD","*",s.recording(),() -> s.record(false,false));
         r.key(x,267,36,34,"<<","[",false,() -> s.seek(tick-song.bar()));
         r.key(x+37,267,36,34,">>","]",false,() -> s.seek(tick+song.bar()));
         r.key(x,303,36,38,"<<<","(",false,() -> s.seek(tick-4*song.bar()));

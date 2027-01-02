@@ -28,15 +28,26 @@ The Maven Wrapper downloads build dependencies on first use. Run `java -jar targ
 
 **Display** offers fit, five zoom levels and a wide layout. Ctrl with plus, minus or zero zooms in, out or fits. Shift with the mouse wheel scrolls the editor horizontally. Use the same shortcuts with Command on macOS. System dialogs and the pointer still require visual work.
 
+## Record a pattern
+
+1. Connect a MIDI keyboard. Open **MIDI → Recording input** and select the input, monitoring, metronome and count-in. The default count-in is one bar.
+2. Leave Arrange and Cycle off and select the destination track. **Right-click Record** or press **R** to merge. **Left-click Record** or press keypad **\*** to replace the entire track, including when you record silence.
+3. Use **Stop** to finish or **Start** to finish and listen immediately. **Undo** restores the previous track. **Space** drops in and out during playback without restarting the backing sequence.
+
+Only notes, controller data and program changes are captured. Input is monitored during the count-in. Notes held across the first downbeat are clipped to that downbeat. Earlier events are omitted. Use a separate track when you need to keep an existing take. See the [recording verification notes](docs/evidence.md#recording).
+
 ## Scope
 
 | Area | Available | Open work |
 | --- | --- | --- |
 | Sequencer | 99 patterns of 16 tracks, 192/384 PPQ, four chains, one MIDI output | Full arrangement workflow, meter maps, sync and multiport routing |
+| Recording | Pattern replace, merge, Drop, metronome, count-in and live monitoring | Recording in Cycle and Arrange, punch, layer undo, negative positions and full MIDI Thru |
 | Editing | Linked event list, horizontal Matrix and basic treble staff, undo and redo | Hyper Edit, full engraving, printing and complete shortcuts |
 | Files | Versioned JSON projects and Standard MIDI File import/export | Original Atari formats, project migrations and full MIDI event coverage |
 
 Use `.nsl` to preserve the song. MIDI export flattens the arrangement and track parameters. MIDI import accepts up to 16 populated tracks, the first tempo and meter, notes, controls and programs. Read the [format limits](docs/formats.md) before exchanging songs. Buttons for pending functions display a notice.
+
+The [automated build](https://github.com/danmigdev/notator-sl-remake/actions/workflows/desktop.yml) targets Windows, Intel macOS and Linux on JDK 17. Tests use off-screen graphics and virtual MIDI devices. A Windows 11 check also opened the Java Sound synthesizer with a silent sequence. Interactive macOS and Linux sessions, physical MIDI devices and emulator comparisons are still pending.
 
 ## Evidence
 

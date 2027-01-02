@@ -26,12 +26,20 @@ jobs:
         if: runner.os != 'Windows'
         run: ./mvnw --batch-mode -Djava.awt.headless=true verify
       - name: Run packaged application checks
-        run: java -Djava.awt.headless=true -jar target/notator-sl-remake.jar --check
         shell: bash
+        run: |
+          java -Djava.awt.headless=true -jar target/notator-sl-remake.jar --check
+          for page in main score matrix
+          do
+            java -Djava.awt.headless=true -jar target/notator-sl-remake.jar --capture "$page" "target/$page.png"
+          done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: desktop-${{ matrix.os }}
           path: |
             target/notator-sl-remake.jar
+            target/main.png
+            target/score.png
+            target/matrix.png
             target/surefire-reports/*.xml

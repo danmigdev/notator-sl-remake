@@ -5,10 +5,12 @@ import java.util.Objects;
 
 /** Java Sound transport. All commands are issued from the Swing event thread. */
 final class Transport implements AutoCloseable {
-    private Sequencer player;
+    private volatile Sequencer player;
     private Synthesizer synth;
+    private Receiver receiver;
     private final Receiver testOutput;
-    private int stoppedAt;
+    private int stoppedAt, clickTrack = -1;
+    private volatile int leadIn;
 
     Transport() { testOutput = null; }
     Transport(Receiver output) { testOutput = Objects.requireNonNull(output); }
@@ -25,6 +27,7 @@ final class Transport implements AutoCloseable {
                 synth.open();
                 output = synth.getReceiver();
             }
+            receiver = output;
             player.getTransmitter().setReceiver(output);
         } catch (MidiUnavailableException | RuntimeException e) {
             close();
@@ -36,8 +39,14 @@ final class Transport implements AutoCloseable {
     boolean running() { return player != null && player.isRunning(); }
 
     int tick() {
-        if (player != null && player.getSequence() != null) return (int) player.getTickPosition();
+        Sequencer clock = player;
+        if (clock != null && clock.getSequence() != null) return (int) clock.getTickPosition() - leadIn;
         return stoppedAt;
+    }
+
+    Receiver output() throws MidiUnavailableException {
+        connect();
+        return receiver;
     }
 
     static int startAt(Song song, int entry) {
@@ -55,7 +64,10 @@ final class Transport implements AutoCloseable {
         Sequence sequence = playback(song, solo);
         connect();
         player.stop();
+        endClick();
+        leadIn = 0;
         player.setSequence(sequence);
+        for (int i=0;i<sequence.getTracks().length;i++) player.setTrackMute(i,false);
         player.setLoopStartPoint(song.cycle() ? song.left() : 0);
         player.setLoopEndPoint(-1);
         player.setLoopCount(song.cycle() ? Sequencer.LOOP_CONTINUOUSLY : 0);
@@ -64,6 +76,64 @@ final class Transport implements AutoCloseable {
         player.setTickPosition(position);
         player.setTempoInBPM(song.bpm());
         player.start();
+    }
+
+    // The metronome is part of the recording sequence, so UI repaint timing
+    // cannot move the clicks or create drift relative to the MIDI input clock.
+    static Sequence recording(Song song, int solo, int track, boolean merge, int countBars, boolean click)
+            throws InvalidMidiDataException {
+        Song.Pattern pattern = song.pattern(song.active());
+        if (!merge) {
+            pattern = pattern.withTrack(track, Song.Lane.blank());
+            song = song.withPattern(pattern);
+        }
+        Song backing = song.settings(song.bpm(),0,song.maxTick(),false,false,song.active());
+        Sequence source = Midi.render(backing,solo);
+        int offset = countBars*song.bar();
+        var result = new Sequence(Sequence.PPQ,song.ppq());
+        for (Track from : source.getTracks()) {
+            Track target = result.createTrack();
+            for (int i=0;i<from.size();i++) {
+                MidiEvent event = from.get(i);
+                boolean header = event.getMessage() instanceof MetaMessage m && m.getType()!=0x2f;
+                target.add(new MidiEvent(event.getMessage(),header ? 0 : event.getTick()+offset));
+            }
+        }
+        if (click) {
+            Track metronome = result.createTrack();
+            for (int tick=0;tick<offset+song.maxTick();tick+=song.ppq()) {
+                int volume = tick % song.bar()==0 ? 98 : 70;
+                metronome.add(new MidiEvent(new ShortMessage(ShortMessage.NOTE_ON,9,37,volume),tick));
+                metronome.add(new MidiEvent(new ShortMessage(ShortMessage.NOTE_OFF,9,37,0),tick+song.ppq()/8));
+            }
+        }
+        return result;
+    }
+
+    void prepareRecord(Song song,int solo,int track,boolean merge,int countBars,boolean click)
+            throws MidiUnavailableException,InvalidMidiDataException {
+        Sequence sequence = recording(song,solo,track,merge,countBars,click);
+        connect();
+        player.stop();
+        endClick();
+        leadIn = countBars*song.bar();
+        player.setSequence(sequence);
+        for (int i=0;i<sequence.getTracks().length;i++) player.setTrackMute(i,false);
+        player.setLoopStartPoint(0);
+        player.setLoopEndPoint(-1);
+        player.setLoopCount(0);
+        player.setTickPosition(0);
+        player.setTempoInBPM(song.bpm());
+        if (click) clickTrack = sequence.getTracks().length-1;
+    }
+
+    void resume() { player.start(); }
+
+    void endClick() {
+        if (clickTrack >= 0 && player != null) {
+            player.setTrackMute(clickTrack,true);
+            clickTrack = -1;
+        }
     }
 
     // PDF p. 39. Trim at the exclusive locator before looping. Java Sound's loop
@@ -105,10 +175,10 @@ final class Transport implements AutoCloseable {
     void seek(int position) {
         stoppedAt = position;
         if (player != null && player.getSequence() != null) {
-            if (position > player.getTickLength()) {
+            if (position + leadIn > player.getTickLength()) {
                 // A stopped cursor may be beyond the last rendered sequence.
                 close();
-            } else player.setTickPosition(position);
+            } else player.setTickPosition(position + leadIn);
         }
     }
 
@@ -117,5 +187,8 @@ final class Transport implements AutoCloseable {
         if (synth != null) synth.close();
         player = null;
         synth = null;
+        receiver = null;
+        clickTrack = -1;
+        leadIn = 0;
     }
 }

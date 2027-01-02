@@ -28,6 +28,14 @@ No Atari emulator observation has been recorded. There has been no examination o
 - The horizontal piano roll, simplified treble staff, click-to-add and right-click deletion are desktop interaction choices. Full engraving and the original Matrix, Hyper Edit and printing workflows remain open.
 - Additional MIDI types, extended arrange commands, meter maps, quantize algorithms, sync, peripherals and native file operations are tracked in the [milestones](https://github.com/danmigdev/notator-sl-remake/milestones). Defer behavior when evidence is insufficient.
 
+## Recording
+
+PDF pp. 22, 36–38, 57–59 and 65 describe one bar of count-in, monitoring, recording into one track, replacing or merging its contents, Drop without a transport restart and two MIDI release encodings. RecordingTest and MidiTakeTest exercise these with simulated input and a Java Sound clock. The current build limits recording to one pattern with Arrange and Cycle off. M3.3 and M5.2 track additional modes.
+
+The Java implementation samples the sequencer tick on input. It applies channel, transposition and velocity parameters to monitored output, preserving incoming values for editing. A dedicated playback track sends metronome clicks using percussion channel 10, key 37. The click track is never added to the saved song. The count-in can be set to zero through four bars. Events wholly before tick zero are omitted. Notes spanning that boundary start at zero. This differs from the original support for stored upbeats.
+
+The current take holds up to 250,000 events and 2,048 pending notes. Stop or a reported port disconnect releases those notes and the monitored sustain pedal. Driver behavior on physical unplug is unverified. A take is one undoable change. Pending input is committed when a file command ends recording. On Drop-out, the backing sequence continues unchanged until the next playback.
+
 ## Emulator observation protocol
 
 For each open question, record the application version, emulator and settings, initial visible state, exact input steps, observable output, and repeat count. Use short synthetic events. Keep apparatus files local. Link the observation to a GitHub issue and a regression test. If behavior differs from the manual, retain both records and identify what could account for the difference before changing the implementation.

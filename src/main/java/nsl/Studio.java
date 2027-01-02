@@ -24,6 +24,13 @@ final class Studio implements NoteCanvas.Listener {
     int track, selected = -1, entry = -1, editTick, denominator = 16, velocity = 96;
     int firstEvent, firstClip, parameter;
     boolean score = true, editor, soloing, catchPlay = true;
+    MidiInput input;
+    int countBars = 1;
+    boolean monitor = true, click = true;
+    private MidiTake take;
+    private boolean merging, pausedTake;
+    private int armed;
+    private long nextDeviceCheck;
     Consumer<String> fileCommand = command -> {};
     Runnable changed = () -> {};
 
@@ -39,6 +46,8 @@ final class Studio implements NoteCanvas.Listener {
     int step() { return song.ppq() * 4 / denominator; }
     int soloTrack() { return soloing ? track : -1; }
     int tick() { return transport.tick(); }
+    boolean recording() { return take != null; }
+    int recorded() { return take == null ? 0 : take.count(); }
 
     void refresh() {
         if (selected >= lane().events().size()) selected = -1;
@@ -66,11 +75,15 @@ final class Studio implements NoteCanvas.Listener {
     }
 
     private void change(Song next) {
-        if (next == null || next.equals(song)) return;
+        if (recording() || next == null || next.equals(song)) return;
+        remember();
+        replace(next);
+    }
+
+    private void remember() {
         undo.push(song);
         if (undo.size() > 80) undo.removeLast();
         redo.clear();
-        replace(next);
     }
 
     private void replace(Song next) {
@@ -81,6 +94,7 @@ final class Studio implements NoteCanvas.Listener {
     }
 
     void history(boolean forward) {
+        if (recording()) return;
         var source = forward ? redo : undo;
         if (source.isEmpty()) return;
         (forward ? undo : redo).push(song);
@@ -100,7 +114,7 @@ final class Studio implements NoteCanvas.Listener {
         canvas.setCursor(0,true);
     }
     void chooseTrack(int index) {
-        if (index < 0 || index >= 16 || index == track) return;
+        if (recording() || index < 0 || index >= 16 || index == track) return;
         track = index;
         selected = -1;
         editTick = firstEvent = 0;
@@ -123,6 +137,7 @@ final class Studio implements NoteCanvas.Listener {
     void arrange() { settings(song.bpm(),song.cycle(),!song.arrange(),song.active()); }
     void hideTrack() { setLane(lane().toggleHide()); }
     void solo() {
+        if (recording()) return;
         soloing = !soloing;
         refresh();
         if (transport.running()) play(false);
@@ -182,7 +197,7 @@ final class Studio implements NoteCanvas.Listener {
     }
 
     void put(int index,Event value) {
-        if (value == null) return;
+        if (recording() || value == null) return;
         try {
             Lane next = lane().edit(index,value);
             setLane(next);
@@ -234,17 +249,143 @@ final class Studio implements NoteCanvas.Listener {
         if (position != null) seek(position);
     }
     void seek(int position) {
+        if (recording()) return;
         position = clamp(position,0,song.maxTick());
         transport.seek(position);
         editTick = position;
         updateClock();
         canvas.setCursor(position,true);
     }
-    void start() { play(true); }
-    void stop() { transport.stop(); updateClock(); }
+    void start() {
+        if (recording()) finishTake(false);
+        play(true);
+    }
+    void stop() {
+        if (recording()) finishTake(false);
+        else transport.stop();
+        updateClock();
+    }
     void pause() {
+        if (recording()) {
+            pausedTake = !pausedTake;
+            if (pausedTake) transport.pause();
+            else transport.resume();
+            updateClock();
+            return;
+        }
         if (transport.running()) { transport.pause(); updateClock(); }
         else play(false);
+    }
+
+    boolean selectInput() {
+        if (recording()) return false;
+        var choices = MidiInput.available();
+        if (choices.isEmpty()) {
+            display.notice("No MIDI input is available. Connect a MIDI keyboard\nand try MIDI > Recording input again.");
+            return false;
+        }
+        var port = new JComboBox<>(choices.toArray(MidiInput[]::new));
+        if (input != null) {
+            for (MidiInput item : choices)
+                if (item.toString().equals(input.toString())) port.setSelectedItem(item);
+        }
+        var bars = Forms.number(countBars,0,4);
+        var thru = new JCheckBox("Monitor through Java Sound",monitor);
+        var metronome = new JCheckBox("Metronome",click);
+        int answer = JOptionPane.showConfirmDialog(display,
+                new Object[]{"MIDI input",port,"Count-in bars",bars,thru,metronome},
+                "Recording input",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
+        if (answer != JOptionPane.OK_OPTION) return false;
+        input = (MidiInput) port.getSelectedItem();
+        countBars = Forms.value(bars);
+        monitor = thru.isSelected();
+        click = metronome.isSelected();
+        return true;
+    }
+
+    void drop() {
+        if (recording()) finishTake(true);
+        else record(true,true);
+    }
+
+    void record(boolean merge,boolean drop) {
+        if (recording()) return;
+        if (song.arrange() || song.cycle()) {
+            display.notice("Recording currently supports individual patterns.\nTurn off Arrange and Cycle first.");
+            return;
+        }
+        if (input == null && !selectInput()) return;
+        try {
+            beginTake(merge,drop);
+        } catch (MidiUnavailableException | InvalidMidiDataException | RuntimeException e) {
+            input = null;
+            Forms.error(display,e);
+        }
+    }
+
+    void beginTake(boolean merge,boolean drop) throws MidiUnavailableException,InvalidMidiDataException {
+        if (recording()) throw new IllegalStateException("Finish the current take before recording");
+        boolean keepPlaying = drop && transport.running();
+        int at = tick();
+        armed = track;
+        merging = merge;
+        pausedTake = drop && !keepPlaying;
+        if (!keepPlaying) {
+            transport.prepareRecord(song,soloTrack(),armed,merge,drop ? 0 : countBars,click);
+            if (drop) transport.seek(Math.max(0,at));
+        }
+        var pending = new MidiTake(lane(),transport::tick,song.maxTick(),monitor ? transport.output() : null);
+        try {
+            input.open(pending);
+            if (!drop) transport.resume();
+        } catch (MidiUnavailableException | RuntimeException error) {
+            input.close();
+            pending.close();
+            if (!keepPlaying) {
+                transport.pause();
+                transport.endClick();
+                transport.seek(Math.max(0,at));
+            }
+            throw error;
+        }
+        take = pending;
+        nextDeviceCheck = System.nanoTime();
+        timer.start();
+        display.repaint();
+    }
+
+    // Drop-out must keep the original backing clock running. Publish one
+    // undoable edit without reloading the sequence for the current pass.
+    void finishTake(boolean keepPlaying) {
+        if (take == null) return;
+        if (!keepPlaying) transport.pause();
+        transport.endClick();
+        List<Event> recorded = take.finish();
+        input.close();
+        take = null;
+        var target = current().tracks().get(armed);
+        var events = merging ? new ArrayList<>(target.events()) : new ArrayList<Event>();
+        events.addAll(recorded);
+        var updated = target.withEvents(events);
+        if (!recorded.isEmpty() && target.name().isBlank())
+            updated = new Lane("**OK**",target.channel(),target.quantize(),target.transpose(),target.velocity(),
+                    target.delay(),target.loop(),target.hidden(),events);
+        if (!target.equals(updated)) {
+            remember();
+            song = song.withPattern(current().withTrack(armed,updated));
+            changed.run();
+        }
+        selected = -1;
+        firstEvent = 0;
+        if (!transport.running()) timer.stop();
+        if (tick() < 0 && !transport.running()) transport.seek(0);
+        refresh();
+    }
+    boolean stopIfDisconnected() {
+        if (!recording() || input.connected()) return false;
+        finishTake(false);
+        input = null;
+        return true;
     }
     private void play(boolean start) {
         try {
@@ -259,8 +400,19 @@ final class Studio implements NoteCanvas.Listener {
         }
     }
     private void updateClock() {
-        if (!transport.running()) timer.stop();
-        int pos = tick();
+        if (recording()) {
+            if (System.nanoTime() >= nextDeviceCheck) {
+                nextDeviceCheck = System.nanoTime()+500_000_000L;
+                if (stopIfDisconnected()) {
+                    display.notice("MIDI input disconnected. The take was stopped.\nUse Undo to restore the previous track.");
+                } else if (take.count() >= MidiTake.MAX_EVENTS) {
+                    finishTake(false);
+                    display.notice("The take reached its event limit and has been stopped.");
+                }
+            }
+            if (!pausedTake && !transport.running()) finishTake(false);
+        } else if (!transport.running()) timer.stop();
+        int pos = Math.max(0,tick());
         if (song.arrange()) {
             for (Clip c : song.clips()) {
                 if (c.pattern() == song.active() && c.start() <= pos && c.end() > pos) {
@@ -273,6 +425,7 @@ final class Studio implements NoteCanvas.Listener {
         display.repaint();
     }
     void close() {
+        if (recording()) finishTake(false);
         timer.stop();
         transport.close();
     }
