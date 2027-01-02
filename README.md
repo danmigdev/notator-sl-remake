@@ -4,7 +4,7 @@ An independent desktop MIDI sequencer for Windows, macOS and Linux. The aim is t
 
 ![Current remake main page at 2× logical resolution](docs/images/main.png)
 
-The monochrome layout is provisional. The manual provides cropped panels. Exact matching requires full-screen Atari ST emulator captures. See the [display inventory and comparison tool](docs/display.md).
+The monochrome layout is provisional. [The first emulator comparisons](docs/emulator.md) found differences on the main, score and Matrix pages. The archived 3.0 edition is modified. Verification against retail 3.00 remains open. See the [display inventory and comparison tool](docs/display.md).
 
 ## Run
 
@@ -47,7 +47,7 @@ Only notes, controller data and program changes are captured. Input is monitored
 
 Use `.nsl` to preserve the song. MIDI export flattens the arrangement and track parameters. MIDI import accepts up to 16 populated tracks, the first tempo and meter, notes, controls and programs. Read the [format limits](docs/formats.md) before exchanging songs. Buttons for pending functions display a notice.
 
-The [automated build](https://github.com/danmigdev/notator-sl-remake/actions/workflows/desktop.yml) targets Windows, Intel macOS and Linux on JDK 17. Tests use off-screen graphics and virtual MIDI devices. A Windows 11 check also opened the Java Sound synthesizer with a silent sequence. Interactive macOS and Linux sessions, physical MIDI devices and emulator comparisons are still pending.
+The [automated build](https://github.com/danmigdev/notator-sl-remake/actions/workflows/desktop.yml) targets Windows, Intel macOS and Linux on JDK 17. Tests use off-screen graphics and virtual MIDI devices. A Windows 11 check also opened the Java Sound synthesizer with a silent sequence. Interactive macOS and Linux sessions and physical MIDI devices are still pending.
 
 ## Evidence
 

@@ -6,7 +6,7 @@ Original behavior has two permitted sources in this project. The first is a supp
 
 The reference is the supplied 149-page PDF of the version 3 manual. Page numbers below are one-based PDF indices. Pages 1–15 are the table of contents. Pages 16–145 cover chapters 1–12, with omissions. PDF page 38 reports missing printed pages 63–64. Pages 146–149 contain shortcut charts. Detailed text for chapters 13–29 and the appendix is unavailable here. A heading or cross-reference identifies a topic for investigation.
 
-No Atari emulator observation has been recorded. There has been no examination of executable internals or native file layouts. No original application, manual, or user song is distributed here.
+The [first emulator session](emulator.md) records the main page, track creation, score, event list and Matrix from a modified Notator 3.0 edition. These observations remain provisional. There has been no examination of executable internals or native file layouts. No original application, manual, or user song is distributed here.
 
 ## Documented behavior and tests
 

@@ -1,8 +1,8 @@
 # Monochrome display verification
 
-The target for the default display is an exact match to the original. **No complete screen has been verified against an emulator yet.** The current build reconstructs individual elements from the supplied manual. All references are one-based PDF pages.
+The target for the default display is an exact match to the original. **No complete screen has passed yet.** The [first emulator check](emulator.md) compares three full frames from a modified 3.0 archive. All manual references are one-based PDF pages.
 
-The development canvas uses 640 × 400 logical pixels. This is a working size until a complete capture establishes the original geometry. A page scan includes resampling and print artifacts. Its pixels cannot serve as a full-screen reference.
+The development canvas uses 640 × 400 logical pixels. The three archived views share these dimensions. Retail geometry still needs confirmation. A page scan includes resampling and print artifacts. Its pixels cannot serve as a full-screen reference.
 
 ## Inventory and capture checklist
 
@@ -22,7 +22,7 @@ Use an unmodified starting configuration and a blank project. Record the applica
 | Dialogs | 24, 33, 41–45, 54, 104–105, 114, 139 | Capture track naming, resolution confirmation, parameter and attributes dialogs with active and inactive fields. | Window borders, default actions, typography, focus, selection and pointer positions |
 | File selector and errors | 23, 34, 41, 45 | Open the file selector, cancel, then record a recoverable error with synthetic input. | Original selector and warning layouts. Desktop file operations use Swing. |
 
-Repeat with a stable mouse position in a blank region, and separately with the pointer over an active control. Distinguish application-drawn cursors from emulator overlays. Record uncertainties instead of discarding pixels. Only manual evidence and user-provided Atari ST emulator observations may be used for original behavior.
+Repeat with a stable mouse position in a blank region, and separately with the pointer over an active control. Distinguish application-drawn cursors from emulator overlays. Record uncertainties instead of discarding pixels. Use the supplied manual and direct Atari ST emulator observations for original behavior. Label modified editions separately.
 
 ## Check a frame locally
 

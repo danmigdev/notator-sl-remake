@@ -86,6 +86,8 @@ Reproduce the original monochrome interface and keep notation tied to the same e
 
 ### [M10 · Monochrome display fidelity](https://github.com/danmigdev/notator-sl-remake/milestone/10)
 
+The [first emulator check](docs/emulator.md) covers three full-screen comparisons and two additional editor states from a modified 3.0 disk. The three builds agree on the differences. Retail verification remains open.
+
 **Exit criteria** — Every default screen and state matches a supplied emulator capture with zero differing pixels on all three platforms. Missing captures block sign-off. Every control passes wide-mode and zoom tests.
 
 | ID | Issue | Depends on | Windows |
