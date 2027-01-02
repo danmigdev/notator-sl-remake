@@ -461,8 +461,13 @@ public final class NoteCanvas extends JComponent implements Scrollable {
         smallText(a, "p", 4, 84);
         a.drawArc(0, 87, 16, 12, 15, 150);
         a.fillRect(7, 91, 2, 2);
-        a.drawLine(23, 90, 39, 86);
-        a.drawLine(23, 90, 39, 94);
+        // Draw both edges of the hairpin explicitly. On one-bit surfaces a
+        // negative-slope Java2D line can disappear on some platforms.
+        for (int dx=0;dx<=16;dx++) {
+            int dy=(dx+2)/4;
+            a.fillRect(23+dx,90-dy,1,1);
+            a.fillRect(23+dx,90+dy,1,1);
+        }
         a.dispose();
         int denominator = 4 * song.ppq() / step;
         for (int i = 0; i < 6; i++) {

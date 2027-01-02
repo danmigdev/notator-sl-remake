@@ -43,3 +43,32 @@ jobs:
             target/score.png
             target/matrix.png
             target/surefire-reports/*.xml
+  compare-frames:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: desktop-*
+      - name: Compare all logical pixels across operating systems
+        run: |
+          failed=0
+          for target in desktop-*
+          do
+            for page in main score matrix
+            do
+              echo "$target / $page"
+              java -Djava.awt.headless=true -jar desktop-ubuntu-latest/notator-sl-remake.jar \
+                --compare "$page" "$target/$page.png" "$target-$page-diff.png" || failed=1
+            done
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: frame-differences
+          path: '*-diff.png'
