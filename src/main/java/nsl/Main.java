@@ -73,7 +73,12 @@ public final class Main {
                 case "New song" -> {
                     if (!allowReplace()) return;
                     Song next = Forms.newSong(window);
-                    if (next != null) replace(next,null,false);
+                    if (next != null) {
+                        studio.load(next);
+                        saved=next;
+                        project=null;
+                        title();
+                    }
                 }
                 case "Open project", "Import MIDI" -> {
                     if (!allowReplace()) return;
@@ -83,8 +88,10 @@ public final class Main {
                     if (midi && JOptionPane.showConfirmDialog(window,
                             "Import notes, controls and programs into one pattern.\nOnly the first tempo and meter are kept. Continue?",
                             name,JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-                    Song next = midi ? Midi.read(path) : ProjectFiles.open(path);
-                    replace(next,midi ? null : path,midi);
+                    studio.open(path,midi);
+                    saved=midi ? null : studio.song;
+                    project=midi ? null : path;
+                    title();
                 }
                 case "Save project", "Save as" -> save(name.equals("Save as"));
                 case "Export MIDI" -> {
@@ -102,12 +109,6 @@ public final class Main {
         } finally {
             studio.display.requestFocusInWindow();
         }
-    }
-
-    private void replace(Song next,Path file,boolean imported) {
-        saved = imported ? null : next;
-        project = file;
-        studio.load(next);
     }
 
     private boolean allowReplace() throws IOException {

@@ -10,7 +10,9 @@ The 45 issues are grouped by theme. Milestone and task IDs stay fixed across the
 
 ## Five-hour work plan
 
-**Allow 142–312 more windows, or 710–1,560 active hours, at the planning baseline.** This estimate assumes one contributor. The baseline counts #1, #3, #4 and #5 as closed and all other issues at their original scope. Check GitHub for later progress.
+**Checkpoint on 2027-01-02.** The first two milestones are complete. Seventeen issues have closed, including #1–13, #34–35, #38 and #42. The file compatibility decision defers native Atari import and export because the supplied manual has no layouts. The [live tracker](https://github.com/danmigdev/notator-sl-remake/issues) holds the latest status.
+
+The original budgets for the 28 open issues total **120–263 five-hour windows** (600–1,315 active hours) for one contributor. These are broad allocations, with the entire original budget for each in-progress issue still included. Actual turnaround for the first implementation was much faster than the initial allocations. Re-estimate at each checkpoint using observed progress, especially before scheduling the larger notation and display tasks.
 
 Each window budgets **4 h 15 min** for research, implementation and iteration, then **45 min** for validation, a push and a restart note. Record the last tested commit, checks run, unresolved questions and first action for the next window. Split longer issues at a reproducible test case.
 
@@ -22,17 +24,17 @@ The task tables below show original windows. Each estimate in [the backlog](docs
 
 | Milestone | All windows | Active hours | Remaining windows | Remaining hours |
 | --- | ---: | ---: | ---: | ---: |
-| M1 | 3–5 | 15–25 | 1–2 | 5–10 |
-| M2 | 13–29 | 65–145 | 11–24 | 55–120 |
-| M10 | 27–64 | 135–320 | 27–64 | 135–320 |
+| M1 | 3–5 | 15–25 | 0 | 0 |
+| M2 | 13–29 | 65–145 | 0 | 0 |
+| M10 | 27–64 | 135–320 | 25–60 | 125–300 |
 | M6 | 26–56 | 130–280 | 26–56 | 130–280 |
-| M3 | 11–22 | 55–110 | 11–22 | 55–110 |
+| M3 | 11–22 | 55–110 | 6–12 | 30–60 |
 | M7 | 16–34 | 80–170 | 16–34 | 80–170 |
 | M4 | 16–34 | 80–170 | 16–34 | 80–170 |
 | M5 | 15–32 | 75–160 | 15–32 | 75–160 |
-| M8 | 8–20 | 40–100 | 8–20 | 40–100 |
-| M9 | 11–24 | 55–120 | 11–24 | 55–120 |
-| **Total** | 146–320 | 730–1600 | 142–312 | 710–1560 |
+| M8 | 8–20 | 40–100 | 6–14 | 30–70 |
+| M9 | 11–24 | 55–120 | 10–21 | 50–105 |
+| **Total** | 146–320 | 730–1,600 | 120–263 | 600–1,315 |
 
 ### Suggested order
 
@@ -40,9 +42,9 @@ Follow this order for a single contributor, skipping closed work. Start the inte
 
 | Work | Issue order | Remaining windows |
 | --- | --- | ---: |
-| Build and identify evidence gaps | #1–3, #42, #34 | 4–9 |
-| Play, edit and save a pattern, then automate builds | #4–11, #38, #35 | 13–30 |
-| Record and recover takes | #12–15 | 11–22 |
+| Build and identify evidence gaps | #1–3, #42, #34 | 0 |
+| Play, edit and save a pattern, then automate builds | #4–11, #38, #35 | 0 |
+| Record and recover takes | #12–15 | 6–12 |
 | Edit events and arrange songs | #16–24 | 31–66 |
 | Lay out and print scores | #25–29 | 26–56 |
 | Route MIDI and test synchronization | #30–33 | 16–34 |

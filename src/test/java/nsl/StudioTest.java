@@ -20,6 +20,37 @@ import static org.junit.jupiter.api.Assertions.*;
 class StudioTest {
     @TempDir Path temp;
 
+    @Test void unsupportedAndDamagedFilesLeaveDocumentSelectionAndUndoIntact() throws Exception {
+        Path valid=temp.resolve("project.NSL");
+        ProjectFiles.save(valid,Song.blank("Valid",384,3));
+        // A renamed modern project would parse successfully without the extension guard.
+        String[] names={"AUTOLOAD.SON","song.son","test.PAT","track.unknown"};
+        for (String name : names) java.nio.file.Files.copy(valid,temp.resolve(name));
+        Path damaged=java.nio.file.Files.writeString(temp.resolve("broken.nsl"),"{");
+        SwingUtilities.invokeAndWait(() -> {
+            var studio=new Studio(new Transport());
+            try {
+                studio.chooseTrack(4);
+                var previous=studio.song;
+                studio.add(0,60);
+                var before=studio.song;
+                for (String name : names) {
+                    Path unsupported=temp.resolve(name);
+                    assertThrows(IOException.class,() -> studio.open(unsupported,false));
+                    assertThrows(IOException.class,() -> studio.open(unsupported,true));
+                }
+                assertThrows(IOException.class,() -> studio.open(damaged,false));
+                assertSame(before,studio.song);
+                assertEquals(4,studio.track);
+                assertEquals(0,studio.selected);
+                studio.history(false);
+                assertSame(previous,studio.song);
+                assertDoesNotThrow(() -> studio.open(valid,false));
+                assertEquals("Valid",studio.song.title());
+            } finally { studio.close(); }
+        });
+    }
+
     private static void click(Display d,int x,int y,int button) {
         d.frame();
         var l = d.layoutForView();

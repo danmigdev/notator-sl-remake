@@ -6,6 +6,8 @@ import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiUnavailableException;
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -60,6 +62,15 @@ final class Studio implements NoteCanvas.Listener {
     }
 
     static int clamp(int n,int min,int max) { return Math.max(min,Math.min(max,n)); }
+
+    void open(Path file,boolean midi) throws IOException {
+        String name=file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+        boolean allowed=midi ? name.endsWith(".mid") || name.endsWith(".midi") : name.endsWith(".nsl");
+        if (!allowed) throw new IOException("Unsupported file. Choose " + (midi ? ".mid or .midi" : ".nsl"));
+        // Read and validate before touching playback, the undo history or the current document.
+        Song next = midi ? Midi.read(file) : ProjectFiles.open(file);
+        load(next);
+    }
 
     void load(Song next) {
         close();
